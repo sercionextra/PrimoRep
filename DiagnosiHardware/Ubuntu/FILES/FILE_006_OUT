@@ -27,6 +27,6 @@ $ systemctl status polkit
      CGroup: /system.slice/polkit.service
              └─9476 /usr/lib/polkit-1/polkitd --no-debug --log-level=notice
 
-dic 08 17:06:17 smart-man-SATELLITE-PRO-C850-1H3 systemd[1]: Starting polkit.service - Authorization Manager...
-dic 08 17:06:17 smart-man-SATELLITE-PRO-C850-1H3 polkitd[9476]: Started polkitd version 127
-dic 08 17:06:17 smart-man-SATELLITE-PRO-C850-1H3 systemd[1]: Started polkit.service - Authorization Manager.
+dic 08 17:06:17 xxxxx-SATELLITE-PRO-C850-1H3 systemd[1]: Starting polkit.service - Authorization Manager...
+dic 08 17:06:17 xxxxx-SATELLITE-PRO-C850-1H3 polkitd[9476]: Started polkitd version 127
+dic 08 17:06:17 xxxxx-SATELLITE-PRO-C850-1H3 systemd[1]: Started polkit.service - Authorization Manager.
