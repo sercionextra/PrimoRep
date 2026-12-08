@@ -81,3 +81,7 @@ org.freedesktop.packagekit.system-sources-refresh:
   implicit inactive: yes
   implicit active:   yes
 
+
+Vorrei verificare come Ubuntu riconosce la tua sessione attuale :
+    loginctl show-user "$USER" -p State -p Sessions -p Display
+
