@@ -1,1 +1,11 @@
-systemctl status cockpit.socket --no-pager
+1. Verifica Cockpit
+    systemctl status cockpit.socket --no-pager
+
+2. Verifica libvirt
+    systemctl status libvirtd --no-pager
+
+3. Verifica KVM
+    ls -l /dev/kvm
+
+4. Verifica dei pacchetti
+    dpkg -l cockpit cockpit-machines qemu-system-x86 libvirt-daemon-system libvirt-clients virtinst
