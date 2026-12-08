@@ -1,0 +1,5 @@
+Verifica dello spazio disponibile su disco :
+  
+  $ df -h /
+File system                        Dim. Usati Dispon. Uso% Montato su
+/dev/mapper/ubuntu--vg-ubuntu--lv  455G   16G    416G   4% /
