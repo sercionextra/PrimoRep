@@ -7,3 +7,6 @@
 3. Verifica della configurazione QEMU
     grep -nE '^[[:space:]]*(user|group)[[:space:]]*=' /etc/libvirt/qemu.conf
 
+3_BIS. Verifica della configurazione QEMU (con privilegi amministrativi)
+    sudo grep -nE '^[[:space:]]*(user|group)[[:space:]]*=' /etc/libvirt/qemu.conf
+
