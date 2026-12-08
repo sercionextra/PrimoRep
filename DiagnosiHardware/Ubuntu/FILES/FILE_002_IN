@@ -1,0 +1,1 @@
+sudo apt install qemu-system-x86 libvirt-daemon-system libvirt-clients virtinst cockpit cockpit-machines
