@@ -115,7 +115,7 @@ dic 08 21:49:51 xxxxx-SATELLITE-PRO-C850-1H3 PackageKit[40585]: uid 1000 failed 
 
 Verifica compatibile con la tua installazione :
 
-     cockpit-bridge --version
+     $ cockpit-bridge --version
 Version: 360
 Protocol: 1
 
