@@ -1,0 +1,1 @@
+systemctl status cockpit.socket --no-pager
