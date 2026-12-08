@@ -1,0 +1,13 @@
+1. Verifica dell'utente di sistema
+    $ getent passwd libvirt-qemu
+    libvirt-qemu:x:64055:64055:libvirt QEMU user:/nonexistent:/usr/sbin/nologin
+
+
+2. Verifica del gruppo
+    $ getent group libvirt-qemu
+    libvirt-qemu:x:64055:
+
+
+3. Verifica della configurazione QEMU
+    $ grep -nE '^[[:space:]]*(user|group)[[:space:]]*=' /etc/libvirt/qemu.conf
+    grep: /etc/libvirt/qemu.conf: Permesso negato
