@@ -1,0 +1,8 @@
+1. Proviamo a riavviare libvirt
+        sudo systemctl restart libvirtd
+
+    Attendi qualche secondo, poi:
+        systemctl status libvirtd --no-pager
+
+2. Verifichiamo il collegamento a QEMU/KVM
+        sudo virsh -c qemu:///system list --all
