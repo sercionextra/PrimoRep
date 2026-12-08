@@ -3,7 +3,7 @@
         (non ha risposto niente)
 
     Attendi qualche secondo, poi:
-         systemctl status libvirtd --no-pager
+        $ systemctl status libvirtd --no-pager
 ● libvirtd.service - libvirt legacy monolithic daemon
      Loaded: loaded (/usr/lib/systemd/system/libvirtd.service; enabled; preset: enabled)
      Active: active (running) since Tue 2026-12-08 20:06:44 CET; 1min 10s ago
@@ -36,7 +36,7 @@ Hint: Some lines were ellipsized, use -l to show in full.
 
 
 2. Verifichiamo il collegamento a QEMU/KVM
-         sudo virsh -c qemu:///system list --all
+        $ sudo virsh -c qemu:///system list --all
  Id   Nome   Stato
 --------------------
 
