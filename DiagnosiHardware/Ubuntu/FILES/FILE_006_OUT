@@ -120,3 +120,7 @@ Version: 360
 Protocol: 1
 
 
+
+Controlliamo se Cockpit riesce ad avviare il proprio componente amministrativo :
+
+    sudo cockpit-bridge
