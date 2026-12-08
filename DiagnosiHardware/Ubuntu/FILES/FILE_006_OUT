@@ -83,5 +83,10 @@ org.freedesktop.packagekit.system-sources-refresh:
 
 
 Vorrei verificare come Ubuntu riconosce la tua sessione attuale :
-    loginctl show-user "$USER" -p State -p Sessions -p Display
+
+    $ loginctl show-user "$USER" -p State -p Sessions -p Display
+Display=2
+State=active
+Sessions=12 3 2
+
 
