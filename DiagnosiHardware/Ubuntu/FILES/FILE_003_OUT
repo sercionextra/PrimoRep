@@ -1,0 +1,15 @@
+$ systemctl status cockpit.socket --no-pager
+● cockpit.socket - Cockpit Web Service Socket
+     Loaded: loaded (/usr/lib/systemd/system/cockpit.socket; enabled; preset: enabled)
+     Active: active (listening) since Tue 2026-12-08 19:27:13 CET; 4min 2s ago
+ Invocation: a59ea7be62944e9090bd62a3a6064917
+   Triggers: ● cockpit.service
+       Docs: man:cockpit-ws(8)
+     Listen: [::]:9090 (Stream)
+      Tasks: 0 (limit: 15303)
+     Memory: 8K (peak: 2.1M)
+        CPU: 104ms
+     CGroup: /system.slice/cockpit.socket
+
+dic 08 19:27:13 smart-man-SATELLITE-PRO-C850-1H3 systemd[1]: Starting cockpit.socket - Cockpit Web Service Socket...
+dic 08 19:27:13 smart-man-SATELLITE-PRO-C850-1H3 systemd[1]: Listening on cockpit.socket - Cockpit Web Service Socket.
