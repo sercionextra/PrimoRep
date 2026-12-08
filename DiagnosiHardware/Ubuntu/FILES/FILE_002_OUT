@@ -1,0 +1,46 @@
+$ sudo apt install qemu-system-x86 libvirt-daemon-system libvirt-clients virtinst cockpit cockpit-machines
+I seguenti pacchetti sono stati installati automaticamente e non sono più richiesti:
+  libflashrom1  libftdi1-2  libjcat1
+Usare "sudo apt autoremove" per rimuoverli.
+
+Installazione:
+  cockpit  cockpit-machines  libvirt-clients  libvirt-daemon-system  qemu-system-x86  virtinst
+
+Installazione dipendenze: 
+  cockpit-bridge                  libpmem1                         libvirt-daemon-driver-qemu             ovmf-generic
+  cockpit-networkmanager          libpmemobj1                      libvirt-daemon-driver-secret           ovmf-inteltdx
+  cockpit-packagekit              libpwquality-tools               libvirt-daemon-driver-storage          python3-libvirt
+  cockpit-storaged                librados2                        libvirt-daemon-driver-storage-disk     python3-libxml2
+  cockpit-system                  librbd1                          libvirt-daemon-driver-storage-iscsi    qemu-block-extra
+  cockpit-ws                      librdmacm1t64                    libvirt-daemon-driver-storage-logical  qemu-system-common
+  cpu-checker                     libsdl2-2.0-0                    libvirt-daemon-driver-storage-mpath    qemu-system-data
+  finalrd                         libsdl2-classic                  libvirt-daemon-driver-storage-scsi     qemu-system-gui
+  gir1.2-libosinfo-1.0            libslirp0                        libvirt-daemon-lock                    qemu-system-modules-opengl
+  ipxe-qemu                       libspice-server1                 libvirt-daemon-log                     qemu-system-modules-spice
+  ipxe-qemu-256k-compat-efi-roms  libtpms0                         libvirt-daemon-plugin-lockd            qemu-utils
+  libcacard0                      libusbredirparser1t64            libvirt-dbus                           seabios
+  libdaxctl1                      libvirglrenderer1                libvirt-glib-1.0-0                     swtpm
+  libfdt1                         libvirt-common                   libvirt-glib-1.0-data                  swtpm-libs
+  libiscsi7                       libvirt-daemon                   libvirt-l10n                           swtpm-tools
+  libisns0t64                     libvirt-daemon-common            libvirt0                               systemd-container
+  libmpathcmd0                    libvirt-daemon-config-network    libxml2-utils                          ubuntu-helper-virt-hwe
+  libmpathpersist0                libvirt-daemon-config-nwfilter   mdevctl                                ubuntu-virt
+  libmultipath0                   libvirt-daemon-driver-interface  msr-tools                              virgl-server
+  libndctl6                       libvirt-daemon-driver-network    open-iscsi                             virt-install
+  libnss-mymachines               libvirt-daemon-driver-nodedev    ovmf
+  libopeniscsiusr                 libvirt-daemon-driver-nwfilter   ovmf-amdsev
+
+Pacchetti suggeriti:
+  cockpit-doc        lastlog2                               libvirt-daemon-driver-storage-iscsi-direct  auditd      vde2
+  cockpit-sosreport  sssd-dbus                              libvirt-daemon-driver-storage-rbd           systemtap   trousers
+  python3-pcp        libvirt-clients-qemu                   libvirt-daemon-driver-storage-zfs           numad       python3-argcomplete
+  udisks2-btrfs      libvirt-login-shell                    libvirt-daemon-driver-vbox                  passt       virt-viewer
+  udisks2-lvm2       libvirt-daemon-driver-lxc              libvirt-daemon-driver-xen                   nfs-common
+  mdadm              libvirt-daemon-driver-storage-gluster  libvirt-daemon-plugin-sanlock               samba
+
+Riepilogo:
+  Aggiornamento: 0, Installazione: 92, Rimozione: 0, Non aggiornati: 5
+  Dimensione scaricamento: 53,1 MB
+  Spazio richiesto: 215 MB / 446 GB disponibile
+
+Continuare? [S/n] 
