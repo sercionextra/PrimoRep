@@ -101,15 +101,15 @@ Vorrei leggere i messaggi di Polkit relativi al momento in cui Cockpit ha tentat
 Questo comando legge i messaggi recenti di PackageKit :
 
     $ sudo journalctl -u packagekit --since "5 minutes ago" --no-pager
-dic 08 21:49:23 smart-man-SATELLITE-PRO-C850-1H3 PackageKit[40373]: daemon quit
-dic 08 21:49:23 smart-man-SATELLITE-PRO-C850-1H3 systemd[1]: packagekit.service: Deactivated successfully.
-dic 08 21:49:30 smart-man-SATELLITE-PRO-C850-1H3 systemd[1]: Starting packagekit.service - PackageKit Daemon...
-dic 08 21:49:30 smart-man-SATELLITE-PRO-C850-1H3 PackageKit[40585]: daemon start
-dic 08 21:49:30 smart-man-SATELLITE-PRO-C850-1H3 systemd[1]: Started packagekit.service - PackageKit Daemon.
-dic 08 21:49:31 smart-man-SATELLITE-PRO-C850-1H3 PackageKit[40585]: uid 1000 is trying to obtain org.freedesktop.packagekit.system-sources-refresh auth (only_trusted:0)
-dic 08 21:49:31 smart-man-SATELLITE-PRO-C850-1H3 PackageKit[40585]: uid 1000 failed to obtain auth
-dic 08 21:49:51 smart-man-SATELLITE-PRO-C850-1H3 PackageKit[40585]: uid 1000 is trying to obtain org.freedesktop.packagekit.system-sources-refresh auth (only_trusted:0)
-dic 08 21:49:51 smart-man-SATELLITE-PRO-C850-1H3 PackageKit[40585]: uid 1000 failed to obtain auth
+dic 08 21:49:23 xxxxx-SATELLITE-PRO-C850-1H3 PackageKit[40373]: daemon quit
+dic 08 21:49:23 xxxxx-SATELLITE-PRO-C850-1H3 systemd[1]: packagekit.service: Deactivated successfully.
+dic 08 21:49:30 xxxxx-SATELLITE-PRO-C850-1H3 systemd[1]: Starting packagekit.service - PackageKit Daemon...
+dic 08 21:49:30 xxxxx-SATELLITE-PRO-C850-1H3 PackageKit[40585]: daemon start
+dic 08 21:49:30 xxxxx-SATELLITE-PRO-C850-1H3 systemd[1]: Started packagekit.service - PackageKit Daemon.
+dic 08 21:49:31 xxxxx-SATELLITE-PRO-C850-1H3 PackageKit[40585]: uid 1000 is trying to obtain org.freedesktop.packagekit.system-sources-refresh auth (only_trusted:0)
+dic 08 21:49:31 xxxxx-SATELLITE-PRO-C850-1H3 PackageKit[40585]: uid 1000 failed to obtain auth
+dic 08 21:49:51 xxxxx-SATELLITE-PRO-C850-1H3 PackageKit[40585]: uid 1000 is trying to obtain org.freedesktop.packagekit.system-sources-refresh auth (only_trusted:0)
+dic 08 21:49:51 xxxxx-SATELLITE-PRO-C850-1H3 PackageKit[40585]: uid 1000 failed to obtain auth
 
 
 
