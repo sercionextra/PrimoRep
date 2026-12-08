@@ -1,3 +1,6 @@
 Sul PC Ubuntu apri Firefox e inserisci l'url seguente per Aprire Cockpit sul PC Ubuntu:
     https://localhost:9090?utm_source=chatgpt.com
 
+
+Individuiamo il certificato effettivamente utilizzato da Cockpit e possiamo verificarlo prima di decidere come procedere.
+    sudo ls -l /etc/cockpit/ws-certs.d/
