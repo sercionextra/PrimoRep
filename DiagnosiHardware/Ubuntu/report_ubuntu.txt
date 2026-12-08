@@ -1,0 +1,81 @@
+==========================================
+       DIAGNOSTICA HARDWARE UBUNTU        
+==========================================
+
+[1] SISTEMA & SCHEDA MADRE
+OS / Kernel     : Ubuntu 26.04.1 LTS (7.0.0-48-generic)
+Modalità Boot   : UEFI
+Sistema/Modello : SATELLITE PRO C850-1H3
+Scheda Madre    : Intel PLCSF8
+
+[2] CPU & VIRTUALIZZAZIONE
+Architecture:                            x86_64
+CPU(s):                                  4
+On-line CPU(s) list:                     0-3
+Model name:                              Intel(R) Core(TM) i5-3230M CPU @ 2.60GHz
+Thread(s) per core:                      2
+Core(s) per socket:                      2
+CPU(s) scaling MHz:                      94%
+CPU max MHz:                             3200,0000
+Virtualization:                          VT-x
+NUMA node0 CPU(s):                       0-3
+Flag VM (vmx/svm) : Rilevati su 8 thread logici
+Accelerazione KVM : ATTIVA (/dev/kvm disponibile)
+
+[3] RAM & BANCHI INSTALLATI
+               total        utiliz     liber     condiv buff/cache   disponibile
+Mem:            15Gi       2,0Gi        10Gi        85Mi       2,6Gi        13Gi
+Swap:          4,0Gi          0B       4,0Gi
+--- Dettaglio Slot RAM ---
+	Size: 8 GB
+	Locator: DIMM0
+	Type: DDR3
+	Speed: 1333 MT/s
+	Configured Memory Speed: 1333 MT/s
+	Size: 8 GB
+	Locator: DIMM1
+	Type: DDR3
+	Speed: 1333 MT/s
+	Configured Memory Speed: 1333 MT/s
+
+[4] DISCHI FISICI & SPAZIO DISPONIBILE
+(Nota: ROTA = 0 significa SSD/NVMe, ROTA = 1 significa HDD meccanico)
+NAME   MODEL                       SIZE ROTA TRAN
+loop0                                4K    0 
+loop1                             66,8M    0 
+loop2                             63,8M    0 
+loop3                             66,8M    0 
+loop4                               20M    0 
+loop5                             14,4M    0 
+loop6                            273,7M    0 
+loop7                             16,5M    0 
+loop8                            606,1M    0 
+loop9                              395M    0 
+loop10                             4,2M    0 
+loop11                            91,7M    0 
+loop12                            18,8M    0 
+loop13                            14,5M    0 
+loop14                            15,7M    0 
+loop15                            49,3M    0 
+loop16                             580K    0 
+loop17                           227,6M    0 
+sda    Samsung SSD 860 EVO 500GB 465,8G    0 sata
+sdb    Multi-Card                    0B    1 usb
+sr0    TSSTcorp CDDVDW SN-208DN   1024M    0 sata
+--- Spazio Partizioni ---
+File system                        Dim. Usati Dispon. Uso% Montato su
+/dev/mapper/ubuntu--vg-ubuntu--lv  455G   16G    416G   4% /
+efivarfs                            88K   50K     34K  60% /sys/firmware/efi/efivars
+/dev/sda2                          2,0G  144M    1,7G   8% /boot
+/dev/sda1                          1,1G  6,4M    1,1G   1% /boot/efi
+
+[5] SCHEDE DI RETE & VELOCITÀ LINK
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+enp9s0           DOWN           
+wlp8s0           UP             192.168.189.3/24 fde4:8432:a85f:1:6a15:d764:29ae:735c/64 fde4:8432:a85f:1:ede:554a:9d25:9737/64 fe80::89fc:c94c:86cb:ada1/64 
+--- Velocità Interfacce Fisiche ---
+enp9s0 -> Stato: down | Velocità: -1 Mbps
+wlp8s0 -> Stato: up | Velocità: N/A (Wi-Fi o cavo scollegato)
+--- Controller di Rete PCI ---
+08:00.0 Network controller: Realtek Semiconductor Co., Ltd. RTL8723AE PCIe Wireless Network Adapter
+09:00.0 Ethernet controller: Realtek Semiconductor Co., Ltd. RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller (rev 07)
