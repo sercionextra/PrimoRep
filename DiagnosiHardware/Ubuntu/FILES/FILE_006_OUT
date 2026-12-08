@@ -70,4 +70,14 @@ org.freedesktop.packagekit.system-sources-refresh
 
 Vorrei leggere la configurazione associata a questa specifica azione :
 
-    pkaction --action-id org.freedesktop.packagekit.system-sources-refresh --verbose
+    $ pkaction --action-id org.freedesktop.packagekit.system-sources-refresh --verbose
+org.freedesktop.packagekit.system-sources-refresh:
+  description:       Refresh system repositories
+  message:           Authentication is required to refresh the system repositories
+  vendor:            The PackageKit Project
+  vendor_url:        https://www.freedesktop.org/software/PackageKit/
+  icon:              package-x-generic
+  implicit any:      auth_admin
+  implicit inactive: yes
+  implicit active:   yes
+
