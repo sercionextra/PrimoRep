@@ -64,4 +64,6 @@ dic 08 21:24:15 xxxxx-SATELLITE-PRO-C850-1H3 systemd[1]: packagekit.service: Dea
 
 Verifichiamo quali regole Polkit sono presenti per PackageKit:
 
-    pkaction --action-id org.freedesktop.packagekit.system-sources-refresh
+    $ pkaction --action-id org.freedesktop.packagekit.system-sources-refresh
+org.freedesktop.packagekit.system-sources-refresh
+
