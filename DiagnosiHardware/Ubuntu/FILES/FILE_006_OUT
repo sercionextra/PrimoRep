@@ -1,0 +1,2 @@
+Individuiamo il certificato effettivamente utilizzato da Cockpit e possiamo verificarlo prima di decidere come procedere.
+    sudo ls -l /etc/cockpit/ws-certs.d/
