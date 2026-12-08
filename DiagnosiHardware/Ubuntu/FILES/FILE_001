@@ -1,0 +1,26 @@
+$ sudo apt list --upgradable
+localsearch-extractor-ffmpeg/resolute-updates 3.11.2-0ubuntu0.2 amd64 [aggiornabile da: 3.11.0-1ubuntu1]
+localsearch-extractor-iso/resolute-updates 3.11.2-0ubuntu0.2 amd64 [aggiornabile da: 3.11.0-1ubuntu1]
+localsearch-extractor-office/resolute-updates 3.11.2-0ubuntu0.2 amd64 [aggiornabile da: 3.11.0-1ubuntu1]
+localsearch/resolute-updates 3.11.2-0ubuntu0.2 amd64 [aggiornabile da: 3.11.0-1ubuntu1]
+xwayland/resolute-updates 2:24.1.10-1ubuntu0.1 amd64 [aggiornabile da: 2:24.1.10-1]
+
+
+$ sudo apt upgrade --simulate
+
+I seguenti pacchetti sono stati installati automaticamente e non sono più richiesti:
+  libflashrom1  libftdi1-2  libjcat1
+Usare "sudo apt autoremove" per rimuoverli.
+
+Get more security updates through Ubuntu Pro with 'esm-apps' enabled:
+  libmagickcore-7.q16-10 gstreamer1.0-plugins-ugly imagemagick-7-common
+  libfluidsynth3 libsrt1.5-gnutls libmbedcrypto16 restic libass9 libaacs0
+  libmagickwand-7.q16-10 libopenexr-3-1-30 libmagickcore-7.q16-10-extra
+  libavcodec62 libavfilter11 libavutil60 libswscale9 libswresample6
+  libavformat62 gstreamer1.0-libav libde265-0
+Learn more about Ubuntu Pro at https://ubuntu.com/pro
+Non ancora aggiornati per via dello scaglionamento:
+  localsearch  localsearch-extractor-ffmpeg  localsearch-extractor-iso  localsearch-extractor-office  xwayland
+
+Riepilogo:
+  Aggiornamento: 0, Installazione: 0, Rimozione: 0, Non aggiornati: 5
