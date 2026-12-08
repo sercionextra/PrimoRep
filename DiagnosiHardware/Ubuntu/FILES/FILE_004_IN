@@ -10,3 +10,5 @@
 3_BIS. Verifica della configurazione QEMU (con privilegi amministrativi)
     sudo grep -nE '^[[:space:]]*(user|group)[[:space:]]*=' /etc/libvirt/qemu.conf
 
+4. Un'ulteriore verifica importante
+    sudo journalctl -u libvirtd -b --no-pager -n 30
