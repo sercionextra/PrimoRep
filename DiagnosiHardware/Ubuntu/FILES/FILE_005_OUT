@@ -1,8 +1,43 @@
 1. Proviamo a riavviare libvirt
-        sudo systemctl restart libvirtd
+        $ sudo systemctl restart libvirtd
+        (non ha risposto niente)
 
     Attendi qualche secondo, poi:
-        systemctl status libvirtd --no-pager
+         systemctl status libvirtd --no-pager
+● libvirtd.service - libvirt legacy monolithic daemon
+     Loaded: loaded (/usr/lib/systemd/system/libvirtd.service; enabled; preset: enabled)
+     Active: active (running) since Tue 2026-12-08 20:06:44 CET; 1min 10s ago
+ Invocation: 5c9ca929aafb4638b43d259b4cb59b35
+TriggeredBy: ● libvirtd-admin.socket
+             ● libvirtd-ro.socket
+             ● libvirtd.socket
+       Docs: man:libvirtd(8)
+             https://libvirt.org/
+   Main PID: 38168 (libvirtd)
+      Tasks: 23 (limit: 32768)
+     Memory: 8.8M (peak: 9.8M)
+        CPU: 959ms
+     CGroup: /system.slice/libvirtd.service
+             ├─38168 /usr/sbin/libvirtd --timeout 120
+             ├─38266 /usr/sbin/dnsmasq --conf-file=/var/lib/libvirt/dnsmasq/default.conf --leasefile-ro --dhcp-script=/usr/lib/libvirt/libvirt_leaseshelper
+             └─38267 /usr/sbin/dnsmasq --conf-file=/var/lib/libvirt/dnsmasq/default.conf --leasefile-ro --dhcp-script=/usr/lib/libvirt/libvirt_leaseshelper
+
+dic 08 20:06:44 xxxxx-SATELLITE-PRO-C850-1H3 systemd[1]: Started libvirtd.service - libvirt legacy monolithic daemon.
+dic 08 20:06:45 xxxxx-SATELLITE-PRO-C850-1H3 dnsmasq[38266]: started, version 2.92 cachesize 150
+dic 08 20:06:45 xxxxx-SATELLITE-PRO-C850-1H3 dnsmasq[38266]: compile time options: IPv6 GNU-getopt DBus no-UBus i18n IDN2 DHCP DHCPv6 no-Lua TFTP … dumpfile
+dic 08 20:06:45 xxxxx-SATELLITE-PRO-C850-1H3 dnsmasq-dhcp[38266]: DHCP, IP range 192.168.122.2 -- 192.168.122.254, lease time 1h
+dic 08 20:06:45 xxxxx-SATELLITE-PRO-C850-1H3 dnsmasq-dhcp[38266]: DHCP, sockets bound exclusively to interface virbr0
+dic 08 20:06:45 xxxxx-SATELLITE-PRO-C850-1H3 dnsmasq[38266]: reading /etc/resolv.conf
+dic 08 20:06:45 xxxxx-SATELLITE-PRO-C850-1H3 dnsmasq[38266]: using nameserver 127.0.0.53#53
+dic 08 20:06:45 xxxxx-SATELLITE-PRO-C850-1H3 dnsmasq[38266]: read /etc/hosts - 8 names
+dic 08 20:06:45 xxxxx-SATELLITE-PRO-C850-1H3 dnsmasq[38266]: read /var/lib/libvirt/dnsmasq/default.addnhosts - 0 names
+dic 08 20:06:45 xxxxx-SATELLITE-PRO-C850-1H3 dnsmasq-dhcp[38266]: read /var/lib/libvirt/dnsmasq/default.hostsfile
+Hint: Some lines were ellipsized, use -l to show in full.
+
 
 2. Verifichiamo il collegamento a QEMU/KVM
-        sudo virsh -c qemu:///system list --all
+         sudo virsh -c qemu:///system list --all
+ Id   Nome   Stato
+--------------------
+
+
