@@ -30,3 +30,14 @@ $ systemctl status polkit
 dic 08 17:06:17 xxxxx-SATELLITE-PRO-C850-1H3 systemd[1]: Starting polkit.service - Authorization Manager...
 dic 08 17:06:17 xxxxx-SATELLITE-PRO-C850-1H3 polkitd[9476]: Started polkitd version 127
 dic 08 17:06:17 xxxxx-SATELLITE-PRO-C850-1H3 systemd[1]: Started polkit.service - Authorization Manager.
+
+
+Verifica installazione corretta del componente di gestione degli aggiornamenti:
+
+$ dpkg -l packagekit
++-- Desired=Unknown/Install/Remove/Purge/Hold
+|+- Status=Not/Inst/Conf-files/Unpacked/halF-conf/Half-inst/trig-aWait/Trig-pend
+||+ Err?=(none)/Reinst-required (Status,Err: uppercase=bad)
+||| Nome           Versione         Architettura Descrizione
++++-==============-================-============-=====================================
+ii  packagekit     1.3.4-3ubuntu1.2 amd64        Provides a package management service
