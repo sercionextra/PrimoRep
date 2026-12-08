@@ -4,3 +4,9 @@ Sul PC Ubuntu apri Firefox e inserisci l'url seguente per Aprire Cockpit sul PC 
 
 Individuiamo il certificato effettivamente utilizzato da Cockpit e possiamo verificarlo prima di decidere come procedere.
     sudo ls -l /etc/cockpit/ws-certs.d/
+
+
+Verifichiamo l'impronta digitale del certificato autofirmato generato localmente:
+    sudo openssl x509 -in /etc/cockpit/ws-certs.d/0-self-signed.cert -noout -subject -issuer -dates -fingerprint -sha256
+
+
