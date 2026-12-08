@@ -1,0 +1,169 @@
+8 dicembre 2026
+23:52
+internal error: Unable to get session bus connection: GDBus.Error:org.freedesktop.DBus.Error.AccessDenied: An AppArmor policy prevents this sender from sending this message to this recipient; type="method_call", sender="(null)" (inactive) interface="org.freedesktop.DBus" member="Hello" error name="(unset)" requested_reply="0" destination="org.freedesktop.DBus" (bus)
+libvirtd
+23:52
+Failed to read AppArmor profiles list '/sys/kernel/security/apparmor/profiles': Permission denied
+libvirtd
+23:52
+Failed to open file '/sys/kernel/security/apparmor/profiles': Permission denied
+libvirtd
+23:52
+Failed to read AppArmor profiles list '/sys/kernel/security/apparmor/profiles': Permission denied
+libvirtd
+23:52
+Failed to open file '/sys/kernel/security/apparmor/profiles': Permission denied
+libvirtd
+23:47
+Failed to start app-gnome-ubuntu\x2dreport\x2don\x2dupgrade-6594.scope - Application launched by gnome-session-service.
+systemd
+23:47
+gkr-pam: unable to locate daemon control file
+gdm-password]
+23:47
+bgscan simple: Failed to enable signal strength monitoring
+wpa_supplicant
+23:46
+Failed to activate with specified passphrase. (Passphrase incorrect?)
+systemd-cryptsetup
+23:45
+KHO: Failed to reserve lowmem scratch buffer
+kernel
+Riavvia
+23:39
+Failed to deactivate 'dm_crypt-0': Device or resource busy
+systemd-cryptsetup
+23:39
+Device dm_crypt-0 is still in use.
+systemd-cryptsetup
+23:34
+End of file while reading data: Input/output error
+libvirtd
+23:34
+no connection driver available for vbox:///session
+libvirtd
+23:34
+End of file while reading data: Input/output error
+libvirtd
+23:34
+no connection driver available for vbox:///session
+libvirtd
+23:34
+End of file while reading data: Input/output error
+libvirtd
+23:34
+no connection driver available for vbox:///session
+libvirtd
+23:34
+End of file while reading data: Input/output error
+libvirtd
+23:34
+no connection driver available for vbox:///session
+libvirtd
+23:34
+End of file while reading data: Input/output error
+libvirtd
+23:34
+no connection driver available for vbox:///session
+libvirtd
+23:34
+End of file while reading data: Input/output error
+libvirtd
+23:34
+no connection driver available for vbox:///session
+libvirtd
+23:34
+End of file while reading data: Input/output error
+libvirtd
+23:34
+no connection driver available for vbox:///session
+libvirtd
+23:34
+End of file while reading data: Input/output error
+libvirtd
+23:34
+no connection driver available for vbox:///session
+libvirtd
+23:34
+End of file while reading data: Input/output error
+libvirtd
+23:34
+no connection driver available for vbox:///session
+libvirtd
+22:06
+internal error: Unable to get session bus connection: GDBus.Error:org.freedesktop.DBus.Error.AccessDenied: An AppArmor policy prevents this sender from sending this message to this recipient; type="method_call", sender="(null)" (inactive) interface="org.freedesktop.DBus" member="Hello" error name="(unset)" requested_reply="0" destination="org.freedesktop.DBus" (bus)
+libvirtd
+22:06
+Failed to read AppArmor profiles list '/sys/kernel/security/apparmor/profiles': Permission denied
+libvirtd
+22:06
+Failed to open file '/sys/kernel/security/apparmor/profiles': Permission denied
+libvirtd
+22:06
+Failed to read AppArmor profiles list '/sys/kernel/security/apparmor/profiles': Permission denied
+libvirtd
+22:06
+Failed to open file '/sys/kernel/security/apparmor/profiles': Permission denied
+libvirtd
+19:27
+Inizializzazione dello stato del driver fallita
+libvirtd
+19:27
+Initialization of QEMU state driver failed: invalid argument: Failed to parse user 'libvirt-qemu'
+libvirtd
+19:27
+invalid argument: Failed to parse user 'libvirt-qemu'
+libvirtd
+17:06
+Failed to start app-gnome-ubuntu\x2dreport\x2don\x2dupgrade-11619.scope - Application launched by gnome-session-service.
+systemd
+17:06
+Failed to start app-gnome-snap\x2duserd\x2dautostart-11592.scope - Application launched by gnome-session-service.
+systemd
+17:06
+gkr-pam: unable to locate daemon control file
+gdm-password]
+17:06
+bgscan simple: Failed to enable signal strength monitoring
+wpa_supplicant
+17:05
+Failed to activate with specified passphrase. (Passphrase incorrect?)
+systemd-cryptsetup
+Riavvia
+17:03
+Failed to deactivate 'dm_crypt-0': Device or resource busy
+systemd-cryptsetup
+17:03
+Device dm_crypt-0 is still in use.
+systemd-cryptsetup
+17:03
+Gdm: Failed to list cached users: GDBus.Error:org.freedesktop.DBus.Error.NoReply: Message recipient disconnected from message bus without replying
+gdm3
+16:57
+bgscan simple: Failed to enable signal strength monitoring
+wpa_supplicant
+16:33
+Failed to start app-gnome-ubuntu\x2dreport\x2don\x2dupgrade-12679.scope - Application launched by gnome-session-service.
+systemd
+16:33
+gkr-pam: unable to locate daemon control file
+gdm-password]
+16:34
+bgscan simple: Failed to enable signal strength monitoring
+wpa_supplicant
+16:29
+system: Failed to find and pin callout binary "/usr/lib/snapd/snap-device-helper": No such file or directory
+(udev-worker)
+15Occorrenze
+16:29
+full: Failed to find and pin callout binary "/usr/lib/snapd/snap-device-helper": No such file or directory
+(udev-worker)
+2Occorrenze
+16:29
+card0-Unknown-1: Failed to find and pin callout binary "/usr/lib/snapd/snap-device-helper": No such file or directory
+(udev-worker)
+15Occorrenze
+16:29
+card0: Failed to find and pin callout binary "/usr/lib/snapd/snap-device-helper": No such file or directory
+(udev-worker)
+15
