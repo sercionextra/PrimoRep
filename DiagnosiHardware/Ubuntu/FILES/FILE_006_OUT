@@ -93,4 +93,9 @@ Sessions=12 3 2
 
 Vorrei leggere i messaggi di Polkit relativi al momento in cui Cockpit ha tentato l'aggiornamento :
 
-    sudo journalctl -u polkit --since "30 minutes ago" --no-pager
+    $ sudo journalctl -u polkit --since "30 minutes ago" --no-pager
+[sudo: authenticate] Password:           
+-- No entries --
+
+
+
