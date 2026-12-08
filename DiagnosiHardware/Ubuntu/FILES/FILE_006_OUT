@@ -45,7 +45,7 @@ ii  packagekit     1.3.4-3ubuntu1.2 amd64        Provides a package management s
 
 Verifica che il componente di gestione degli aggiornamenti sia effettivamente funzionante:
 
-$ systemctl status packagekit
+    $ systemctl status packagekit
 ○ packagekit.service - PackageKit Daemon
      Loaded: loaded (/usr/lib/systemd/system/packagekit.service; static)
      Active: inactive (dead)
@@ -60,3 +60,8 @@ dic 08 21:19:10 xxxxx-SATELLITE-PRO-C850-1H3 PackageKit[39906]: uid 1000 is tryi
 dic 08 21:19:10 xxxxx-SATELLITE-PRO-C850-1H3 PackageKit[39906]: uid 1000 failed to obtain auth
 dic 08 21:24:15 xxxxx-SATELLITE-PRO-C850-1H3 PackageKit[39906]: daemon quit
 dic 08 21:24:15 xxxxx-SATELLITE-PRO-C850-1H3 systemd[1]: packagekit.service: Deactivated successfully.
+
+
+Verifichiamo quali regole Polkit sono presenti per PackageKit:
+
+    pkaction --action-id org.freedesktop.packagekit.system-sources-refresh
