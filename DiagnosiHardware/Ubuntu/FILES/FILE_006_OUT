@@ -98,4 +98,8 @@ Vorrei leggere i messaggi di Polkit relativi al momento in cui Cockpit ha tentat
 -- No entries --
 
 
+Questo comando legge i messaggi recenti di PackageKit :
+
+    sudo journalctl -u packagekit --since "5 minutes ago" --no-pager
+
 
