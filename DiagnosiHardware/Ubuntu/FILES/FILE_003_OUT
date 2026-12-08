@@ -1,3 +1,5 @@
+1. Verifica Cockpit
+
 $ systemctl status cockpit.socket --no-pager
 ● cockpit.socket - Cockpit Web Service Socket
      Loaded: loaded (/usr/lib/systemd/system/cockpit.socket; enabled; preset: enabled)
@@ -11,5 +13,57 @@ $ systemctl status cockpit.socket --no-pager
         CPU: 104ms
      CGroup: /system.slice/cockpit.socket
 
-dic 08 19:27:13 smart-man-SATELLITE-PRO-C850-1H3 systemd[1]: Starting cockpit.socket - Cockpit Web Service Socket...
-dic 08 19:27:13 smart-man-SATELLITE-PRO-C850-1H3 systemd[1]: Listening on cockpit.socket - Cockpit Web Service Socket.
+dic 08 19:27:13 xxxxx-SATELLITE-PRO-C850-1H3 systemd[1]: Starting cockpit.socket - Cockpit Web Service Socket...
+dic 08 19:27:13 xxxxx-SATELLITE-PRO-C850-1H3 systemd[1]: Listening on cockpit.socket - Cockpit Web Service Socket.
+
+
+2. Verifica libvirt
+
+$ systemctl status libvirtd --no-pager
+○ libvirtd.service - libvirt legacy monolithic daemon
+     Loaded: loaded (/usr/lib/systemd/system/libvirtd.service; enabled; preset: enabled)
+     Active: inactive (dead) since Tue 2026-12-08 19:27:36 CET; 8min ago
+   Duration: 72ms
+ Invocation: 74ffd605701240ba969e91b6e92ae72c
+TriggeredBy: ● libvirtd-admin.socket
+             ● libvirtd-ro.socket
+             ● libvirtd.socket
+       Docs: man:libvirtd(8)
+             https://libvirt.org/
+   Main PID: 31266 (code=exited, status=0/SUCCESS)
+   Mem peak: 7.9M
+        CPU: 175ms
+
+dic 08 19:27:36 xxxxx-SATELLITE-PRO-C850-1H3 systemd[1]: Starting libvirtd.service - libvirt legacy monolithic daemon...
+dic 08 19:27:36 xxxxx-SATELLITE-PRO-C850-1H3 systemd[1]: Started libvirtd.service - libvirt legacy monolithic daemon.
+dic 08 19:27:36 xxxxx-SATELLITE-PRO-C850-1H3 libvirtd[31266]: libvirt version: 12.0.0, package: 12.0.0-1ubuntu5.7 (Ubuntu)
+dic 08 19:27:36 xxxxx-SATELLITE-PRO-C850-1H3 libvirtd[31266]: hostname: xxxxx-SATELLITE-PRO-C850-1H3
+dic 08 19:27:36 xxxxx-SATELLITE-PRO-C850-1H3 libvirtd[31266]: User record for user 'libvirt-qemu' was not found: File o directory non esistente
+dic 08 19:27:36 xxxxx-SATELLITE-PRO-C850-1H3 libvirtd[31266]: invalid argument: Failed to parse user 'libvirt-qemu'
+dic 08 19:27:36 xxxxx-SATELLITE-PRO-C850-1H3 libvirtd[31266]: Initialization of QEMU state driver failed: invalid argument: Failed to parse user '…irt-qemu'
+dic 08 19:27:36 xxxxx-SATELLITE-PRO-C850-1H3 libvirtd[31266]: Inizializzazione dello stato del driver fallita
+dic 08 19:27:36 xxxxx-SATELLITE-PRO-C850-1H3 systemd[1]: libvirtd.service: Deactivated successfully.
+Hint: Some lines were ellipsized, use -l to show in full.
+
+
+3. Verifica KVM
+
+$ ls -l /dev/kvm
+crw-rw----+ 1 root kvm 10, 232 Dec  8 17:06 /dev/kvm
+
+
+4. Verifica dei pacchetti
+
+$ dpkg -l cockpit cockpit-machines qemu-system-x86 libvirt-daemon-system libvirt-clients virtinst
++-- Desired=Unknown/Install/Remove/Purge/Hold
+|+- Status=Not/Inst/Conf-files/Unpacked/halF-conf/Half-inst/trig-aWait/Trig-pend
+||+ Err?=(none)/Reinst-required (Status,Err: uppercase=bad)
+||| Nome                  Versione               Architettura Descrizione
++++-=====================-======================-============-=====================================================
+ii  cockpit               360-1                  all          Web Console for Linux servers
+ii  cockpit-machines      351-1                  all          Cockpit user interface for virtual machines
+ii  libvirt-clients       12.0.0-1ubuntu5.7      amd64        virtualization library - clients
+ii  libvirt-daemon-system 12.0.0-1ubuntu5.7      amd64        virtualization daemon - typical QEMU-based deployment
+ii  qemu-system-x86       1:10.2.1+ds-1ubuntu3.4 amd64        QEMU full system emulation binaries (x86)
+ii  virtinst              1:5.1.0-1ubuntu0.1     all          transitional dummy package for virt-install
+
