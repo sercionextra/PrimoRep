@@ -1,0 +1,27 @@
+xxxxx@xxxxx-SATELLITE-PRO-C850-1H3:~/Scaricati$ for p in cockpit cockpit-machines qemu-system-x86 libvirt-daemon-system libvirt-clients virtinst; do
+>   dpkg-query -W -f='${db:Status-Abbrev} ${binary:Package} ${Version}\n' "$p" 2>/dev/null || echo "$p: non installato"
+> done
+cockpit: non installato
+cockpit-machines: non installato
+qemu-system-x86: non installato
+libvirt-daemon-system: non installato
+libvirt-clients: non installato
+virtinst: non installato
+xxxxx@xxxxx-SATELLITE-PRO-C850-1H3:~/Scaricati$ 
+xxxxx@xxxxx-SATELLITE-PRO-C850-1H3:~/Scaricati$ echo
+
+xxxxx@xxxxx-SATELLITE-PRO-C850-1H3:~/Scaricati$ echo "===== SERVIZI ====="
+===== SERVIZI =====
+xxxxx@xxxxx-SATELLITE-PRO-C850-1H3:~/Scaricati$ for s in cockpit.socket libvirtd.service virtqemud.service; do
+>   printf "%s: " "$s"
+>   systemctl is-active "$s" 2>/dev/null || true
+> done
+cockpit.socket: inactive
+libvirtd.service: inactive
+virtqemud.service: inactive
+xxxxx@xxxxx-SATELLITE-PRO-C850-1H3:~/Scaricati$ 
+xxxxx@xxxxx-SATELLITE-PRO-C850-1H3:~/Scaricati$ echo
+
+xxxxx@xxxxx-SATELLITE-PRO-C850-1H3:~/Scaricati$ echo "===== VIRTUALIZZAZIONE ====="
+===== VIRTUALIZZAZIONE =====
+xxxxx@xxxxx-SATELLITE-PRO-C850-1H3:~/Scaricati$ ls -l /dev/kvm~
