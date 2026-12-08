@@ -1,2 +1,7 @@
 Individuiamo il certificato effettivamente utilizzato da Cockpit e possiamo verificarlo prima di decidere come procedere.
-    sudo ls -l /etc/cockpit/ws-certs.d/
+    $ sudo ls -l /etc/cockpit/ws-certs.d/
+[sudo: authenticate] Password:           
+total 8
+-rw-r--r-- 1 root root 1383 Dec  8 20:16 0-self-signed.cert
+-rw------- 1 root root 1704 Dec  8 20:16 0-self-signed.key
+
