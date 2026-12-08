@@ -5,3 +5,28 @@ total 8
 -rw-r--r-- 1 root root 1383 Dec  8 20:16 0-self-signed.cert
 -rw------- 1 root root 1704 Dec  8 20:16 0-self-signed.key
 
+
+Verifichiamo l'impronta digitale del certificato autofirmato generato localmente:
+    sudo openssl x509 -in /etc/cockpit/ws-certs.d/0-self-signed.cert -noout -subject -issuer -dates -fingerprint -sha256
+
+
+
+VERIFICA CHE IL SERVIZIO polkit sia attivo
+
+$ systemctl status polkit
+● polkit.service - Authorization Manager
+     Loaded: loaded (/usr/lib/systemd/system/polkit.service; static)
+     Active: active (running) since Tue 2026-12-08 17:06:17 CET; 4h 11min ago
+ Invocation: a616152335f84e56b8ef5e8f803ef49b
+       Docs: man:polkit(8)
+   Main PID: 9476 (polkitd)
+     Status: "Processing requests..."
+      Tasks: 4 (limit: 15303)
+     Memory: 8.5M (max: 32M, swap max: 32M, available: 23.4M, peak: 9.2M)
+        CPU: 2.643s
+     CGroup: /system.slice/polkit.service
+             └─9476 /usr/lib/polkit-1/polkitd --no-debug --log-level=notice
+
+dic 08 17:06:17 smart-man-SATELLITE-PRO-C850-1H3 systemd[1]: Starting polkit.service - Authorization Manager...
+dic 08 17:06:17 smart-man-SATELLITE-PRO-C850-1H3 polkitd[9476]: Started polkitd version 127
+dic 08 17:06:17 smart-man-SATELLITE-PRO-C850-1H3 systemd[1]: Started polkit.service - Authorization Manager.
