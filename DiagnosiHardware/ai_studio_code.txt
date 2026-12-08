@@ -1,0 +1,46 @@
+$OutputEncoding = [System.Text.Encoding]::UTF8
+$memTypes = @{ 20="DDR"; 21="DDR2"; 24="DDR3"; 26="DDR4"; 34="DDR5"; 0="Sconosciuto" }
+
+Write-Host "==========================================" -ForegroundColor Cyan
+Write-Host "      DIAGNOSTICA HARDWARE WINDOWS 10     " -ForegroundColor Cyan
+Write-Host "==========================================" -ForegroundColor Cyan
+
+Write-Host "`n[1] SISTEMA & SCHEDA MADRE" -ForegroundColor Yellow
+$cs = Get-CimInstance Win32_ComputerSystem
+$bb = Get-CimInstance Win32_BaseBoard
+Write-Host "Produttore/Modello PC : $($cs.Manufacturer) - $($cs.Model)"
+Write-Host "Scheda Madre          : $($bb.Manufacturer) $($bb.Product)"
+Write-Host "RAM Totale Rilevata   : $([math]::Round($cs.TotalPhysicalMemory / 1GB, 2)) GB"
+Write-Host "Hypervisor già attivo : $($cs.HypervisorPresent) (se True, la virt. BIOS è sicuramente attiva)"
+
+Write-Host "`n[2] CPU & VIRTUALIZZAZIONE" -ForegroundColor Yellow
+Get-CimInstance Win32_Processor | ForEach-Object {
+    Write-Host "Modello CPU           : $($_.Name.Trim())"
+    Write-Host "Core Fisici / Thread  : $($_.NumberOfCores) Core / $($_.NumberOfLogicalProcessors) Thread"
+    Write-Host "Frequenza Max         : $($_.MaxClockSpeed) MHz"
+    Write-Host "Virt. BIOS Abilitata  : $($_.VirtualizationFirmwareEnabled)"
+    Write-Host "SLAT / EPT Supportato : $($_.SecondLevelAddressTranslationExtensions)"
+}
+
+Write-Host "`n[3] DETTAGLIO BANCHI RAM" -ForegroundColor Yellow
+Get-CimInstance Win32_PhysicalMemory | Select-Object `
+    @{N="Slot";E={$_.DeviceLocator}},
+    @{N="Capacita_GB";E={[math]::Round($_.Capacity / 1GB, 2)}},
+    @{N="Tipo";E={if($memTypes.ContainsKey([int]$_.SMBIOSMemoryType)){$memTypes[[int]$_.SMBIOSMemoryType]}else{"Altro ($($_.SMBIOSMemoryType))"}}},
+    @{N="Velocita_MHz";E={$_.ConfiguredClockSpeed}} | Format-Table -AutoSize
+
+Write-Host "[4] DISCHI FISICI & PARTIZIONI" -ForegroundColor Yellow
+Get-PhysicalDisk | Select-Object `
+    FriendlyName, MediaType, BusType, `
+    @{N="Dimensione_GB";E={[math]::Round($_.Size / 1GB, 2)}}, HealthStatus | Format-Table -AutoSize
+
+Get-Volume | Where-Object {$_.DriveLetter} | Select-Object `
+    DriveLetter, FileSystemLabel, `
+    @{N="Totale_GB";E={[math]::Round($_.Size / 1GB, 2)}}, `
+    @{N="Libero_GB";E={[math]::Round($_.SizeRemaining / 1GB, 2)}} | Format-Table -AutoSize
+
+Write-Host "[5] SCHEDE DI RETE" -ForegroundColor Yellow
+Get-NetAdapter | Select-Object Name, InterfaceDescription, Status, LinkSpeed | Format-Table -AutoSize
+
+Write-Host "[6] VERIFICA RAPIDA HYPER-V / VM (da systeminfo)" -ForegroundColor Yellow
+systeminfo | Select-String -Pattern "Hyper-V" -Context 0,4
