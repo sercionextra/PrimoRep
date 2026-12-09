@@ -70,6 +70,42 @@ xwayland:
 
 Simulazione: APT calcola quali pacchetti aggiornerebbe, ma non installa né modifica nulla :
 
-    sudo apt upgrade --dry-run
+    $ sudo apt upgrade --dry-run
+[sudo: authenticate] Password:           
+
+I seguenti pacchetti sono stati installati automaticamente e non sono più richiesti:
+  libflashrom1  libftdi1-2  libjcat1
+Usare "sudo apt autoremove" per rimuoverli.
+
+Get more security updates through Ubuntu Pro with 'esm-apps' enabled:
+  libmagickcore-7.q16-10 gstreamer1.0-plugins-ugly imagemagick-7-common
+  libfluidsynth3 libsrt1.5-gnutls libmbedcrypto16 restic libass9 libaacs0
+  cockpit-system cockpit-networkmanager cockpit-bridge libmagickwand-7.q16-10
+  libopenexr-3-1-30 cockpit cockpit-ws libmagickcore-7.q16-10-extra
+  libavcodec62 libavfilter11 libavutil60 cockpit-packagekit libswscale9
+  cockpit-storaged libswresample6 libavformat62 gstreamer1.0-libav libde265-0
+Learn more about Ubuntu Pro at https://ubuntu.com/pro
+Aggiornamento:
+  heif-gdk-pixbuf  heif-thumbnailer  libheif-plugin-aomdec  libheif-plugin-aomenc  libheif-plugin-libde265  libheif1
+
+Non ancora aggiornati per via dello scaglionamento:
+  localsearch  localsearch-extractor-ffmpeg  localsearch-extractor-iso  localsearch-extractor-office  xwayland
+
+Riepilogo:
+  Aggiornamento: 6, Installazione: 0, Rimozione: 0, Non aggiornati: 5
+6 standard LTS security updates
+Inst libheif-plugin-libde265 [1.21.2-3ubuntu0.7] (1.21.2-3ubuntu0.8 Ubuntu:26.04/resolute-security [amd64]) []
+Inst libheif-plugin-aomenc [1.21.2-3ubuntu0.7] (1.21.2-3ubuntu0.8 Ubuntu:26.04/resolute-security [amd64]) []
+Inst heif-gdk-pixbuf [1.21.2-3ubuntu0.7] (1.21.2-3ubuntu0.8 Ubuntu:26.04/resolute-security [amd64]) []
+Inst heif-thumbnailer [1.21.2-3ubuntu0.7] (1.21.2-3ubuntu0.8 Ubuntu:26.04/resolute-security [amd64]) []
+Inst libheif1 [1.21.2-3ubuntu0.7] (1.21.2-3ubuntu0.8 Ubuntu:26.04/resolute-security [amd64]) [libheif-plugin-aomdec:amd64 ]
+Inst libheif-plugin-aomdec [1.21.2-3ubuntu0.7] (1.21.2-3ubuntu0.8 Ubuntu:26.04/resolute-security [amd64])
+Conf libheif-plugin-libde265 (1.21.2-3ubuntu0.8 Ubuntu:26.04/resolute-security [amd64])
+Conf libheif-plugin-aomenc (1.21.2-3ubuntu0.8 Ubuntu:26.04/resolute-security [amd64])
+Conf heif-gdk-pixbuf (1.21.2-3ubuntu0.8 Ubuntu:26.04/resolute-security [amd64])
+Conf heif-thumbnailer (1.21.2-3ubuntu0.8 Ubuntu:26.04/resolute-security [amd64])
+Conf libheif1 (1.21.2-3ubuntu0.8 Ubuntu:26.04/resolute-security [amd64])
+Conf libheif-plugin-aomdec (1.21.2-3ubuntu0.8 Ubuntu:26.04/resolute-security [amd64])
+
 
 
