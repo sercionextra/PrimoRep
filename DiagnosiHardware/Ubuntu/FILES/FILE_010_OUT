@@ -1,0 +1,12 @@
+$ apt list --upgradable
+heif-gdk-pixbuf/resolute-security 1.21.2-3ubuntu0.8 amd64 [aggiornabile da: 1.21.2-3ubuntu0.7]
+heif-thumbnailer/resolute-security 1.21.2-3ubuntu0.8 amd64 [aggiornabile da: 1.21.2-3ubuntu0.7]
+libheif-plugin-aomdec/resolute-security 1.21.2-3ubuntu0.8 amd64 [aggiornabile da: 1.21.2-3ubuntu0.7]
+libheif-plugin-aomenc/resolute-security 1.21.2-3ubuntu0.8 amd64 [aggiornabile da: 1.21.2-3ubuntu0.7]
+libheif-plugin-libde265/resolute-security 1.21.2-3ubuntu0.8 amd64 [aggiornabile da: 1.21.2-3ubuntu0.7]
+libheif1/resolute-security 1.21.2-3ubuntu0.8 amd64 [aggiornabile da: 1.21.2-3ubuntu0.7]
+localsearch-extractor-ffmpeg/resolute-updates 3.11.2-0ubuntu0.2 amd64 [aggiornabile da: 3.11.0-1ubuntu1]
+localsearch-extractor-iso/resolute-updates 3.11.2-0ubuntu0.2 amd64 [aggiornabile da: 3.11.0-1ubuntu1]
+localsearch-extractor-office/resolute-updates 3.11.2-0ubuntu0.2 amd64 [aggiornabile da: 3.11.0-1ubuntu1]
+localsearch/resolute-updates 3.11.2-0ubuntu0.2 amd64 [aggiornabile da: 3.11.0-1ubuntu1]
+xwayland/resolute-updates 2:24.1.10-1ubuntu0.1 amd64 [aggiornabile da: 2:24.1.10-1]
