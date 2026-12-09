@@ -1,0 +1,3 @@
+Concentrarmi sugli errori di AppArmor e libvirt :
+
+    sudo aa-status
