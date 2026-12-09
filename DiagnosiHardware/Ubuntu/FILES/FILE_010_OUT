@@ -27,5 +27,44 @@ localsearch:
 
 Controlliamo anche gli altri quattro pacchetti che Cockpit aveva segnalato :
 
-    apt-cache policy localsearch-extractor-ffmpeg localsearch-extractor-iso localsearch-extractor-office xwayland
+    $ apt-cache policy localsearch-extractor-ffmpeg localsearch-extractor-iso localsearch-extractor-office xwayland
+localsearch-extractor-ffmpeg:
+  Installato: 3.11.0-1ubuntu1
+  Candidato:  3.11.2-0ubuntu0.2
+  Tabella versione:
+     3.11.2-0ubuntu0.2 500 (scaglionato 20%)
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+ *** 3.11.0-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+        100 /var/lib/dpkg/status
+localsearch-extractor-iso:
+  Installato: 3.11.0-1ubuntu1
+  Candidato:  3.11.2-0ubuntu0.2
+  Tabella versione:
+     3.11.2-0ubuntu0.2 500 (scaglionato 20%)
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+ *** 3.11.0-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+        100 /var/lib/dpkg/status
+localsearch-extractor-office:
+  Installato: 3.11.0-1ubuntu1
+  Candidato:  3.11.2-0ubuntu0.2
+  Tabella versione:
+     3.11.2-0ubuntu0.2 500 (scaglionato 20%)
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+ *** 3.11.0-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+        100 /var/lib/dpkg/status
+xwayland:
+  Installato: 2:24.1.10-1
+  Candidato:  2:24.1.10-1ubuntu0.1
+  Tabella versione:
+     2:24.1.10-1ubuntu0.1 500 (scaglionato 20%)
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+ *** 2:24.1.10-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+        100 /var/lib/dpkg/status
+
+
+
 
