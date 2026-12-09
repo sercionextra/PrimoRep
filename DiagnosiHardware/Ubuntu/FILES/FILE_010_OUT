@@ -68,3 +68,8 @@ xwayland:
 
 
 
+Simulazione: APT calcola quali pacchetti aggiornerebbe, ma non installa né modifica nulla :
+
+    sudo apt upgrade --dry-run
+
+
