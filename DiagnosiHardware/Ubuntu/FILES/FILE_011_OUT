@@ -1,0 +1,55 @@
+Stato
+
+5 aggiornamenti disponibili
+Ultimo controllo: 5 ore fa
+Aggiornamenti disponibili
+	Nome	Versione	Severità	Dettagli
+	localsearch,
+localsearch-extractor-ffmpeg,
+localsearch-extractor-iso,
+localsearch-extractor-office
+	3.11.2-0ubuntu0.2	5
+	
+
+d/p: Fix double-free on extraction error (Closes: #1151496) (LP: #2168518)
+
+Pacchetti
+    localsearch,
+    localsearch-extractor-ffmpeg,
+    localsearch-extractor-iso,
+    localsearch-extractor-office
+Bug
+    1151496, 2153123, 2164265, 2166701, 2168518
+
+    d/p: Fix double-free on extraction error (Closes: #1151496) (LP: #2168518)
+
+-- Alessandro Astone alessandro.astone@canonical.com Mon, 16 Nov 2026 16:19:09 +0100
+
+== 3.11.2-0ubuntu0.1 == [ Alessandro Astone ]
+
+    New upstream bugfix release (LP: #2166701)
+    Drop d/p/extractor-Separate-zip-input-stream-into-a-private-shared.patch: the patch was included in the upstream release [ Charles ]
+    d/p: Cherry-pick upstream fix for "localsearch index --remove" silently losing the write when dconf-service is not running, and for the GLib criticals printed by every "localsearch index" (LP: #2164265)
+
+-- Charles charles05@canonical.com Fri, 25 Sep 2026 10:14:15 +0100
+
+== 3.11.0-1ubuntu1.1 ==
+
+    d/control: Add Breaks/Replaces for localsearch-extractor-{office,iso}
+        The shared objects in these new packages were previously owned by tracker-extract 3.8.2-4ubuntu2.1 (LP: #2153123)
+
+-- Charles charles05@canonical.com Tue, 19 May 2026 11:39:41 +0100
+	xwayland
+	2:24.1.10-1ubuntu0.1	1
+	
+
+d/p/fix-tablet-input.patch: Do not use pointer crossing count for
+
+Pacchetti
+    xwayland
+Bug
+    2150325
+
+    d/p/fix-tablet-input.patch: Do not use pointer crossing count for slave devices to fix tablet pen input in X11 applications running through Xwayland. (LP: #2150325)
+
+-- Zineb Zaadoud zineb.zaadoud@canonical.com Wed, 18 Nov 2026 18:04:00 +0100
