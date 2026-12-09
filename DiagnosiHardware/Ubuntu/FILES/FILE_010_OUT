@@ -111,5 +111,34 @@ Conf libheif-plugin-aomdec (1.21.2-3ubuntu0.8 Ubuntu:26.04/resolute-security [am
 
 Effettuiamo i 6 aggiornamenti disponibili, ignorando i 5 aggiornamenti rinviati per "scaglionamento" :
 
-    sudo apt upgrade
+    $ sudo apt upgrade
+I seguenti pacchetti sono stati installati automaticamente e non sono più richiesti:
+  libflashrom1  libftdi1-2  libjcat1
+Usare "sudo apt autoremove" per rimuoverli.
+
+Get more security updates through Ubuntu Pro with 'esm-apps' enabled:
+  libmagickcore-7.q16-10 gstreamer1.0-plugins-ugly imagemagick-7-common
+  libfluidsynth3 libsrt1.5-gnutls libmbedcrypto16 restic libass9 libaacs0
+  cockpit-system cockpit-networkmanager cockpit-bridge libmagickwand-7.q16-10
+  libopenexr-3-1-30 cockpit cockpit-ws libmagickcore-7.q16-10-extra
+  libavcodec62 libavfilter11 libavutil60 cockpit-packagekit libswscale9
+  cockpit-storaged libswresample6 libavformat62 gstreamer1.0-libav libde265-0
+Learn more about Ubuntu Pro at https://ubuntu.com/pro
+Aggiornamento:
+  heif-gdk-pixbuf  heif-thumbnailer  libheif-plugin-aomdec  libheif-plugin-aomenc  libheif-plugin-libde265  libheif1
+
+Non ancora aggiornati per via dello scaglionamento:
+  localsearch  localsearch-extractor-ffmpeg  localsearch-extractor-iso  localsearch-extractor-office  xwayland
+
+Riepilogo:
+  Aggiornamento: 6, Installazione: 0, Rimozione: 0, Non aggiornati: 5
+6 standard LTS security updates
+  Dimensione scaricamento: 622 kB
+  Spazio richiesto: 18,4 kB / 446 GB disponibile
+
+Continuare? [S/n] 
+
+
+
+
 
