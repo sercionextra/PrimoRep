@@ -10,3 +10,16 @@ localsearch-extractor-iso/resolute-updates 3.11.2-0ubuntu0.2 amd64 [aggiornabile
 localsearch-extractor-office/resolute-updates 3.11.2-0ubuntu0.2 amd64 [aggiornabile da: 3.11.0-1ubuntu1]
 localsearch/resolute-updates 3.11.2-0ubuntu0.2 amd64 [aggiornabile da: 3.11.0-1ubuntu1]
 xwayland/resolute-updates 2:24.1.10-1ubuntu0.1 amd64 [aggiornabile da: 2:24.1.10-1]
+
+
+
+$ apt-cache policy localsearch
+localsearch:
+  Installato: 3.11.0-1ubuntu1
+  Candidato:  3.11.2-0ubuntu0.2
+  Tabella versione:
+     3.11.2-0ubuntu0.2 500 (scaglionato 20%)
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+ *** 3.11.0-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+        100 /var/lib/dpkg/status
