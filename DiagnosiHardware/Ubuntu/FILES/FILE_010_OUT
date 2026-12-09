@@ -109,3 +109,7 @@ Conf libheif-plugin-aomdec (1.21.2-3ubuntu0.8 Ubuntu:26.04/resolute-security [am
 
 
 
+Effettuiamo i 6 aggiornamenti disponibili, ignorando i 5 aggiornamenti rinviati per "scaglionamento" :
+
+    sudo apt upgrade
+
