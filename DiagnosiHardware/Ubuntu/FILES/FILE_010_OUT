@@ -170,6 +170,9 @@ Elaborazione dei trigger per libgdk-pixbuf-2.0-0:amd64 (2.44.5+dfsg-4ubuntu1)...
 
 
 
+Vogliamo verificare che rimangano soltanto i cinque aggiornamenti scaglionati :
+
+    apt list --upgradable
 
 
 
