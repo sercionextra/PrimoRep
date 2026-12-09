@@ -1,3 +1,299 @@
 Concentrarmi sugli errori di AppArmor e libvirt :
 
-    sudo aa-status
+    $ sudo aa-status
+[sudo: authenticate] Password:           
+apparmor module is loaded.
+253 profiles are loaded.
+171 profiles are in enforce mode.
+   /snap/snapd/26865/usr/lib/snapd/snap-confine
+   /usr/bin/freshclam
+   /usr/bin/man
+   /usr/bin/papers
+   /usr/bin/papers-previewer
+   /usr/bin/papers-previewer//sanitized_helper
+   /usr/bin/papers-thumbnailer
+   /usr/bin/papers//bwrap_trans
+   /usr/bin/papers//glycin
+   /usr/bin/papers//sanitized_helper
+   /usr/bin/papers//snap_browsers
+   /usr/bin/papers//snap_browsers//getent
+   /usr/bin/papers//snap_browsers//systemctl
+   /usr/bin/wsdd
+   /usr/lib/cups/backend/cups-pdf
+   /usr/lib/snapd/snap-confine
+   /usr/libexec/geoclue
+   /usr/sbin/chronyd
+   /usr/sbin/cups-browsed
+   /usr/sbin/cupsd
+   /usr/sbin/cupsd//third_party
+   :glycin:bwrap
+   :glycin:loaders
+   alsamixer
+   babeld
+   bfdd
+   bgpd
+   bwrap
+   dig
+   dnstracer
+   eigrpd
+   fabricd
+   fusermount3
+   gs
+   hostname
+   hwctl
+   hwctl//kmod
+   iotop-c
+   ipa_verify
+   irssi
+   isisd
+   john
+   ldpd
+   libreoffice-senddoc
+   libreoffice-soffice//gpg
+   libreoffice-xpdfimport
+   libvirtd
+   libvirtd//qemu_bridge_helper
+   linux-boot-prober
+   locale
+   locale//compressor
+   lsb_release
+   lsblk
+   lsusb
+   man_filter
+   man_groff
+   mbsync
+   mosquitto
+   nc.openbsd
+   nhrpd
+   notify-send
+   nslookup
+   nvidia_modprobe
+   nvidia_modprobe//kmod
+   os-prober
+   ospf6d
+   ospfd
+   pathd
+   pbrd
+   pim6d
+   pimd
+   plasmashell
+   plasmashell//QtWebEngineProcess
+   proftpd
+   qpdf
+   ripd
+   ripngd
+   rsyslogd
+   sbuild
+   sbuild-abort
+   sbuild-adduser
+   sbuild-apt
+   sbuild-checkpackages
+   sbuild-clean
+   sbuild-createchroot
+   sbuild-destroychroot
+   sbuild-distupgrade
+   sbuild-hold
+   sbuild-shell
+   sbuild-unhold
+   sbuild-update
+   sbuild-upgrade
+   snap-update-ns.desktop-security-center
+   snap-update-ns.firefox
+   snap-update-ns.firmware-updater
+   snap-update-ns.mesa-2404
+   snap-update-ns.micro
+   snap-update-ns.prompting-client
+   snap-update-ns.snap-store
+   snap-update-ns.snapd-desktop-integration
+   snap-update-ns.thunderbird
+   snap.desktop-security-center.desktop-security-center
+   snap.desktop-security-center.hook.configure
+   snap.firefox.firefox
+   snap.firefox.geckodriver
+   snap.firefox.hook.configure
+   snap.firefox.hook.disconnect-plug-host-hunspell
+   snap.firefox.hook.install
+   snap.firefox.hook.post-refresh
+   snap.firmware-updater.firmware-notifier
+   snap.firmware-updater.firmware-updater
+   snap.firmware-updater.firmware-updater-app
+   snap.firmware-updater.hook.configure
+   snap.mesa-2404.component-monitor
+   snap.mesa-2404.hook.connect-plug-kernel-gpu-2404
+   snap.mesa-2404.hook.disconnect-plug-kernel-gpu-2404
+   snap.mesa-2404.hook.install
+   snap.mesa-2404.hook.post-refresh
+   snap.prompting-client.daemon
+   snap.prompting-client.echo
+   snap.prompting-client.hook.configure
+   snap.prompting-client.logging-level
+   snap.prompting-client.scripted
+   snap.snap-store.hook.configure
+   snap.snap-store.packagekit-session-installer
+   snap.snap-store.show-updates
+   snap.snap-store.snap-store
+   snap.snapd-desktop-integration.hook.configure
+   snap.snapd-desktop-integration.snapd-desktop-integration
+   snap.thunderbird.hook.configure
+   snap.thunderbird.hook.install
+   snap.thunderbird.hook.post-refresh
+   snap.thunderbird.thunderbird
+   ssh-keyscan
+   staticd
+   swtpm
+   systemd-detect-virt
+   tcpdump
+   tinyproxy
+   tnftp
+   tnftp//cmds
+   tnftp//dash
+   tnftp//dash//more
+   transmission-cli
+   transmission-daemon
+   transmission-gtk
+   transmission-qt
+   tshark
+   tshark//dumpcap
+   ubuntu_pro_apt_news
+   ubuntu_pro_esm_cache
+   ubuntu_pro_esm_cache//apt_methods
+   ubuntu_pro_esm_cache//apt_methods_gpgv
+   ubuntu_pro_esm_cache//cloud_id
+   ubuntu_pro_esm_cache//dpkg
+   ubuntu_pro_esm_cache//ps
+   ubuntu_pro_esm_cache//ubuntu_distro_info
+   ubuntu_pro_esm_cache_systemctl
+   ubuntu_pro_esm_cache_systemd_detect_virt
+   unix-chkpwd
+   unpriv_bwrap
+   unprivileged_userns
+   virt-aa-helper
+   vrrpd
+   wg
+   wg-quick
+   wg-quick//ip
+   wg-quick//nft
+   wg-quick//sysctl
+   who
+   znc
+6 profiles are in complain mode.
+   /usr/sbin/sssd
+   Xorg
+   Xorg_wrap
+   libreoffice-oosplash
+   libreoffice-soffice
+   snap.micro.micro
+0 profiles are in prompt mode.
+0 profiles are in kill mode.
+76 profiles are in unconfined mode.
+   1password
+   Discord
+   MongoDB Compass
+   QtWebEngineProcess
+   balena-etcher
+   brave
+   buildah
+   cam
+   ch-checkns
+   ch-run
+   chrome
+   chromium
+   cockpit-desktop
+   crun
+   desktop-icons-ng
+   devhelp
+   element-desktop
+   epiphany
+   evolution
+   firefox
+   flatpak
+   foliate
+   geary
+   github-desktop
+   goldendict
+   kchmviewer
+   keybase
+   lc-compliance
+   libcamerify
+   linux-sandbox
+   loupe
+   lxc-attach
+   lxc-create
+   lxc-destroy
+   lxc-execute
+   lxc-stop
+   lxc-unshare
+   lxc-usernsexec
+   mmdebstrap
+   msedge
+   notepadqq
+   obsidian
+   opam
+   opera
+   pageedit
+   podman
+   polypane
+   privacybrowser
+   qcam
+   qmapshack
+   qutebrowser
+   rootlesskit
+   rpm
+   rssguard
+   runc
+   scide
+   signal-desktop
+   slack
+   slirp4netns
+   steam
+   stress-ng
+   surfshark
+   systemd-coredump
+   thunderbird
+   trinity
+   tup
+   tuxedo-control-center
+   userbindmount
+   uwsgi-core
+   vdens
+   virtiofsd
+   vivaldi-bin
+   vpnns
+   vscode
+   wike
+   wpcom
+24 processes have profiles defined.
+23 processes are in enforce mode.
+   /usr/sbin/chronyd (3051) 
+   /usr/sbin/chronyd (3067) 
+   /usr/sbin/cups-browsed (3656) 
+   /usr/sbin/cupsd (3208) 
+   /usr/bin/fusermount3 (4985) fusermount3
+   /usr/sbin/libvirtd (3669) libvirtd
+   /usr/sbin/rsyslogd (2996) rsyslogd
+   /snap/firefox/8107/usr/lib/firefox/firefox (6630) snap.firefox.firefox
+   /snap/firefox/8107/usr/lib/firefox/crashhelper (6703) snap.firefox.firefox
+   /snap/firefox/8107/usr/lib/firefox/firefox (6783) snap.firefox.firefox
+   /snap/firefox/8107/usr/lib/firefox/firefox (6786) snap.firefox.firefox
+   /snap/firefox/8107/usr/lib/firefox/firefox (6808) snap.firefox.firefox
+   /snap/firefox/8107/usr/lib/firefox/firefox (6818) snap.firefox.firefox
+   /snap/firefox/8107/usr/lib/firefox/firefox (7008) snap.firefox.firefox
+   /snap/firefox/8107/usr/lib/firefox/firefox (7340) snap.firefox.firefox
+   /snap/firefox/8107/usr/lib/firefox/firefox (7347) snap.firefox.firefox
+   /snap/firefox/8107/usr/lib/firefox/firefox (7352) snap.firefox.firefox
+   /snap/firefox/8107/usr/lib/firefox/firefox (7356) snap.firefox.firefox
+   /snap/firefox/8107/usr/lib/firefox/firefox (7580) snap.firefox.firefox
+   /snap/firefox/8107/usr/lib/firefox/firefox (8410) snap.firefox.firefox
+   /snap/firmware-updater/226/bin/firmware-notifier (9788) snap.firmware-updater.firmware-notifier
+   /snap/snapd-desktop-integration/391/usr/bin/user-session-helper (6265) snap.snapd-desktop-integration.snapd-desktop-integration
+   /snap/snapd-desktop-integration/391/usr/bin/snapd-desktop-integration (6328) snap.snapd-desktop-integration.snapd-desktop-integration
+0 processes are in complain mode.
+0 processes are in prompt mode.
+0 processes are in kill mode.
+1 processes are unconfined but have a profile defined.
+   /usr/bin/gjs-console (9689) desktop-icons-ng
+0 processes are in mixed mode.
+
+
+
+
