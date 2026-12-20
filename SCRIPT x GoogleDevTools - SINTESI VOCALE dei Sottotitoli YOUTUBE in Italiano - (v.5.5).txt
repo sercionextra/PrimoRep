@@ -1,0 +1,2477 @@
+/**
+ * ============================================================================
+ * SCRIPT x GoogleDevTools - YT TTS & MAXIMIZER SUITE (v.5.5 - BILINGUAL JSON)
+ * ============================================================================
+ * 
+ * 📖 GUIDA ALL'USO & SPECIFICHE
+ * ----------------------------------------------------------------------------
+ * Estensione standalone per DevTools che unifica:
+ * 1. Sintesi vocale (TTS) in tempo reale delle trascrizioni YouTube.
+ * 2. YouTube Cinema & Transcript Maximizer Toggle (1500x843 px).
+ * 3. Floating Interactive Toolbar con drag-and-drop, glifi SVG, sincronizzazione
+ *    bidirezionale, minimizzazione a pillola (con soglia anti-tremore 6 px tra
+ *    click e traslazione) e persistenza in Fullscreen.
+ * 4. Persistenza selettiva delle preferenze su localStorage attivabile via toggle.
+ * 5. Controllo dedicato del volume TTS (da 0% a 100%) e cambio video da URL.
+ * 6. Piena conformità alla Content Security Policy (CSP) e a Trusted Types.
+ * 7. Pannello Guida ("?") con tipografia raddoppiata, pulsante di chiusura (✕)
+ *    e supporto ESC.
+ * 8. Caricamento di una Trascrizione Bilingue JSON (da file .json/.txt o testo)
+ *    con sostituzione in pagina del testo in italiano, toggle di ripristino
+ *    originale e sincronizzazione automatica della voce in italiano.
+ * 
+ * ⌨️ SPECCHIETTO DEI COMANDI DA TASTIERA (CTRL + SHIFT + ...)
+ * ----------------------------------------------------------------------------
+ * Azione                   Scorciatoia                     Descrizione
+ * ------                   -----------                     -----------
+ * Accendi / Spegni         E                               Attiva/Disattiva globalmente il sistema.
+ * Blocco / Ripresa         A oppure K                      Ferma o riprende simultaneamente Video e TTS.
+ * Toggle Sintesi           S oppure F                      Accende/Spegne la voce (il video continua).
+ * Pausa Dinamica           D                               Ferma il video solo se la voce è in ritardo.
+ * Persistenza Stato        Z                               Attiva/Disattiva salvataggio preferenze (OFF = cancella).
+ * Video Maximizer          X                               Alterna layout gigante (1500 px) e compresso.
+ * Cambia Video (URL)       U                               Apre il pannello per caricare un nuovo URL YouTube.
+ * Trascrizione JSON (IT)   Y                               Carica/Gestisce trascrizione bilingue JSON in italiano.
+ * Minimizza Toolbar        H                               Minimizza/Espande la barra fluttuante.
+ * Indietro 5 sec.          ArrowLeft oppure J              Riavvolge di 5 secondi sospendendo la voce.
+ * Avanti 5 sec.            ArrowRight oppure L             Avanza di 5 secondi sospendendo la voce.
+ * Aumenta Velocità         ArrowUp, I, Punto (.)           Aumenta velocità Video + TTS (+0.25x).
+ * Diminuisci Velocità      ArrowDown, M, Virgola, Punto/V  Riduce velocità Video + TTS (-0.25x).
+ * Reset Velocità           Spazio                          Ripristina velocità a 1.00x.
+ * Lingue Dirette           1, 2, 3, 4, 5                   Imposta IT, US, UK, FR, ES.
+ * Volume TTS (- / + / 100) 8 / 9 / 0                       Riduce (-10%), Aumenta (+10%), Reset (100%) volume voce.
+ * Guida Comandi            Slash (/) oppure Punto Interr.  Mostra/Nasconde il pannello di aiuto (chiusura: ✕ / ESC).
+ * ============================================================================
+ */
+
+(function initYTSuiteV5_5() {
+  "use strict";
+
+  // --- 0. LOGGER DI SISTEMA ---
+  const logger = {
+    sys: (msg) => console.log(`%c${msg}`, "background: #1b5e20; color: #fff; padding: 4px 8px; border-radius: 4px; font-weight: bold;"),
+    state: (msg) => console.log(`%c${msg}`, "background: #0d47a1; color: #fff; padding: 4px 8px; border-radius: 4px; font-weight: bold;"),
+    action: (msg) => console.log(`%c${msg}`, "background: #e65100; color: #fff; padding: 4px 8px; border-radius: 4px; font-weight: bold;"),
+    speed: (msg) => console.log(`%c${msg}`, "background: #4a148c; color: #fff; padding: 4px 8px; border-radius: 4px; font-weight: bold;"),
+    lang: (msg) => console.log(`%c${msg}`, "background: #004d40; color: #fff; padding: 4px 8px; border-radius: 4px; font-style: italic;"),
+    stop: (msg) => console.log(`%c${msg}`, "background: #b71c1c; color: #fff; padding: 4px 8px; border-radius: 4px; font-weight: bold;")
+  };
+
+  // --- 1. CLEANUP GLOBALE IDEMPOTENTE ---
+  if (typeof window.__ytItalianTranscriptStop === "function") window.__ytItalianTranscriptStop();
+  if (window.__ytTtsInterval) clearInterval(window.__ytTtsInterval);
+  if (window.__ytTtsKeyHandler) window.removeEventListener("keydown", window.__ytTtsKeyHandler, true);
+  if (window.__ytTtsKeyUpHandler) window.removeEventListener("keyup", window.__ytTtsKeyUpHandler, true);
+  if (window.__ytTtsBlurHandler) window.removeEventListener("blur", window.__ytTtsBlurHandler);
+  if (window.__ytTtsNavHandler) window.removeEventListener("yt-navigate-finish", window.__ytTtsNavHandler);
+  if (window.__ytTtsClickHandler) window.removeEventListener("click", window.__ytTtsClickHandler);
+  if (window.__ytTtsFsHandler) document.removeEventListener("fullscreenchange", window.__ytTtsFsHandler);
+
+  const prevHost = document.getElementById("yt-tts-toolbar-root");
+  if (prevHost) prevHost.remove();
+  const prevStyle = document.getElementById("yt-custom-layout-override");
+  if (prevStyle) prevStyle.remove();
+  const prevExtStyle = document.getElementById("yt-ext-style");
+  if (prevExtStyle) prevExtStyle.remove();
+  const prevHelp = document.getElementById("yt-ext-help");
+  if (prevHelp) prevHelp.remove();
+  const prevOsd = document.getElementById("yt-ext-osd");
+  if (prevOsd) prevOsd.remove();
+
+  // --- 2. STATO CENTRALIZZATO APPLICATIVO ---
+  const state = {
+    systemActive: true,
+    sintesiAbilitata: true,
+    bloccoTotale: false,
+    pausaDinamica: true,
+    currentLang: "it-IT",
+    ultimoTestoRegistrato: "",
+    seekSuspended: false,
+    seekTimeout: null,
+    massimizzaVideo: false,
+    toolbarMinimized: false,
+    ttsVolume: 1.0,
+    persistenzaAttiva: false,
+    toolbarPos: null,
+    savedPlaybackRate: 1.0,
+    transcriptJsonActive: false,
+    transcriptJsonSegmentsCount: 0,
+    previousLangBeforeJson: null
+  };
+
+  const synth = window.speechSynthesis;
+  const getVideo = () => document.querySelector(".html5-main-video") || document.querySelector("video");
+  const getMoviePlayer = () => document.getElementById("movie_player");
+
+  // --- 2B. GESTORE PERSISTENZA SU LOCALSTORAGE ---
+  const STORAGE_KEY = "yt_tts_suite_settings_v1";
+  const VALID_LANGS = ["it-IT", "en-US", "en-GB", "fr-FR", "es-ES"];
+
+  const storageManager = {
+    load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (!data || data.persistenzaAttiva !== true) return;
+
+        state.persistenzaAttiva = true;
+        if (VALID_LANGS.includes(data.currentLang)) state.currentLang = data.currentLang;
+        if (typeof data.pausaDinamica === "boolean") state.pausaDinamica = data.pausaDinamica;
+        if (typeof data.ttsVolume === "number" && !Number.isNaN(data.ttsVolume)) {
+          state.ttsVolume = Math.max(0, Math.min(1, Math.round(data.ttsVolume * 10) / 10));
+        }
+        if (typeof data.massimizzaVideo === "boolean") state.massimizzaVideo = data.massimizzaVideo;
+        if (typeof data.toolbarMinimized === "boolean") state.toolbarMinimized = data.toolbarMinimized;
+        if (typeof data.savedPlaybackRate === "number" && !Number.isNaN(data.savedPlaybackRate)) {
+          state.savedPlaybackRate = Math.max(0.25, Math.min(4.0, data.savedPlaybackRate));
+        }
+        if (
+          data.toolbarPos &&
+          typeof data.toolbarPos.left === "number" &&
+          typeof data.toolbarPos.top === "number"
+        ) {
+          state.toolbarPos = { left: data.toolbarPos.left, top: data.toolbarPos.top };
+        }
+      } catch (err) {
+        logger.stop(`⚠️ [PERSISTENZA] Errore lettura localStorage: ${err.message}`);
+      }
+    },
+    save() {
+      if (!state.persistenzaAttiva) return;
+      try {
+        const payload = {
+          persistenzaAttiva: true,
+          currentLang: state.currentLang,
+          pausaDinamica: state.pausaDinamica,
+          ttsVolume: state.ttsVolume,
+          massimizzaVideo: state.massimizzaVideo,
+          toolbarMinimized: state.toolbarMinimized,
+          toolbarPos: state.toolbarPos,
+          savedPlaybackRate: state.savedPlaybackRate
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        logger.stop(`⚠️ [PERSISTENZA] Errore salvataggio localStorage: ${err.message}`);
+      }
+    },
+    clear() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (err) {
+        logger.stop(`⚠️ [PERSISTENZA] Errore rimozione localStorage: ${err.message}`);
+      }
+    },
+    togglePersistence() {
+      state.persistenzaAttiva = !state.persistenzaAttiva;
+      if (state.persistenzaAttiva) {
+        const v = getVideo();
+        if (v) state.savedPlaybackRate = v.playbackRate;
+        this.save();
+        if (typeof ui !== "undefined") ui.showOSD("💾 Persistenza: ON");
+        logger.sys("💾 [PERSISTENZA] Attivata (preferenze salvate su localStorage)");
+      } else {
+        this.clear();
+        if (typeof ui !== "undefined") ui.showOSD("🗑️ Persistenza: OFF (Dati cancellati)");
+        logger.sys("🗑️ [PERSISTENZA] Disattivata e dati cancellati da localStorage");
+      }
+      if (typeof ui !== "undefined") ui.syncToolbar();
+    }
+  };
+
+  // Caricamento immediato delle preferenze salvate prima del rendering UI
+  storageManager.load();
+
+  // --- 2C. CAMBIO VIDEO TRAMITE URL ---
+  function cambiaVideo(url) {
+    try {
+      const cleanedUrl = String(url || "").trim();
+      if (!cleanedUrl) {
+        return { ok: false, error: "Inserisci un URL YouTube valido." };
+      }
+
+      const u = new URL(cleanedUrl.startsWith("http") ? cleanedUrl : "https://" + cleanedUrl);
+      let videoId = u.searchParams.get("v");
+
+      if (!videoId && u.hostname.includes("youtu.be")) {
+        videoId = u.pathname.slice(1).split("/")[0];
+      }
+      if (!videoId) {
+        const match = u.pathname.match(/^\/(?:shorts|live|embed)\/([^/?#]+)/);
+        if (match) videoId = match[1];
+      }
+      if (!videoId) {
+        console.error("URL non valido o ID video non trovato.");
+        return { ok: false, error: "URL non valido o ID video non trovato." };
+      }
+
+      // Gestisce eventuale minutaggio iniziale (?t=90 o ?t=1m30s)
+      const rawT = u.searchParams.get("t") || u.searchParams.get("start") || "";
+      let startTimeSeconds = 0;
+      if (/^\d+s?$/.test(rawT)) {
+        startTimeSeconds = parseInt(rawT, 10);
+      } else if (rawT) {
+        const h = rawT.match(/(\d+)h/);
+        const m = rawT.match(/(\d+)m/);
+        const s = rawT.match(/(\d+)s/);
+        startTimeSeconds =
+          (h ? parseInt(h[1], 10) * 3600 : 0) +
+          (m ? parseInt(m[1], 10) * 60 : 0) +
+          (s ? parseInt(s[1], 10) : 0);
+      }
+
+      const listId = u.searchParams.get("list");
+      let watchUrl = `/watch?v=${videoId}`;
+      if (listId) watchUrl += `&list=${encodeURIComponent(listId)}`;
+      if (startTimeSeconds > 0) watchUrl += `&t=${startTimeSeconds}s`;
+
+      const watchEndpoint = { videoId };
+      if (listId) watchEndpoint.playlistId = listId;
+      if (startTimeSeconds > 0) watchEndpoint.startTimeSeconds = startTimeSeconds;
+
+      const app = document.querySelector("ytd-app");
+      if (app) {
+        app.dispatchEvent(new CustomEvent("yt-navigate", {
+          bubbles: true,
+          composed: true,
+          detail: {
+            endpoint: {
+              clickTrackingParams: "",
+              commandMetadata: {
+                webCommandMetadata: {
+                  url: watchUrl,
+                  webPageType: "WEB_PAGE_TYPE_WATCH",
+                  rootVe: 3832
+                }
+              },
+              watchEndpoint
+            }
+          }
+        }));
+      } else {
+        window.location.href = `https://www.youtube.com${watchUrl}`;
+      }
+
+      logger.action(`🎬 [CAMBIA VIDEO] Navigazione verso: ${watchUrl}`);
+      return { ok: true, watchUrl };
+    } catch (err) {
+      console.error("URL non valido:", err);
+      return { ok: false, error: "Formato URL non valido." };
+    }
+  }
+
+  // --- 2D. SOSTITUZIONE TRASCRIZIONE DA JSON BILINGUE ---
+  const transcriptJsonController = {
+    SELECTORS: {
+      segment: "transcript-segment-view-model, .ytwTranscriptSegmentViewModelHost, ytd-transcript-segment-renderer",
+      timestamp: ".ytwTranscriptSegmentViewModelTimestamp, .segment-timestamp",
+      textPrimary: ".ytAttributedStringHost span",
+      textFallback: ".ytAttributedStringHost, yt-formatted-string.segment-text, div.segment-text"
+    },
+    segments: [],
+    title: "",
+    warning: "",
+    active: false,
+    observer: null,
+    isApplyingMutation: false,
+    originalTexts: new Map(),
+    translatedTexts: new Map(),
+
+    extractVideoId(rawUrl) {
+      try {
+        const cleaned = String(rawUrl || "").trim();
+        if (!cleaned) return null;
+        const u = new URL(cleaned.startsWith("http") ? cleaned : "https://" + cleaned, window.location.href);
+        let videoId = u.searchParams.get("v");
+        if (!videoId && u.hostname.includes("youtu.be")) {
+          videoId = u.pathname.slice(1).split("/")[0];
+        }
+        if (!videoId) {
+          const match = u.pathname.match(/^\/(?:shorts|live|embed)\/([^/?#]+)/);
+          if (match) videoId = match[1];
+        }
+        return videoId || null;
+      } catch {
+        return null;
+      }
+    },
+
+    toSeconds(value) {
+      if (typeof value === "number" && Number.isFinite(value)) return value;
+      if (typeof value !== "string") return NaN;
+
+      const parts = value.trim().split(":").map(Number);
+      if (parts.some((n) => !Number.isFinite(n))) return NaN;
+
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      if (parts.length === 1) return parts[0];
+      return NaN;
+    },
+
+    sanitizeAndParse(rawText) {
+      const trimmed = String(rawText || "").trim();
+      if (!trimmed) {
+        return { ok: false, error: "Seleziona un file o incolla il contenuto JSON." };
+      }
+
+      const firstBrace = trimmed.indexOf("{");
+      const lastBrace = trimmed.lastIndexOf("}");
+      if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
+        return { ok: false, error: "Nessun blocco JSON valido trovato nel testo." };
+      }
+
+      let data;
+      try {
+        data = JSON.parse(trimmed.slice(firstBrace, lastBrace + 1));
+      } catch (err) {
+        return { ok: false, error: `JSON non valido: ${err.message}` };
+      }
+
+      if (!data || !Array.isArray(data.segments)) {
+        return { ok: false, error: 'Il JSON deve contenere un array "segments".' };
+      }
+
+      const jsonVideoId = data.url ? this.extractVideoId(data.url) : null;
+      const pageVideoId = this.extractVideoId(window.location.href);
+
+      if (jsonVideoId && pageVideoId && jsonVideoId !== pageVideoId) {
+        return {
+          ok: false,
+          error: `Il JSON appartiene a un altro video (${jsonVideoId} invece di ${pageVideoId}).`
+        };
+      }
+
+      const warning = !data.url || !jsonVideoId
+        ? "URL assente nel JSON: verifica ID video saltata."
+        : "";
+
+      const parsedSegments = data.segments
+        .map((item) => ({
+          seconds: this.toSeconds(item?.time),
+          ita: typeof item?.ita === "string" ? item.ita.trim() : ""
+        }))
+        .filter((item) => Number.isFinite(item.seconds) && item.ita)
+        .sort((a, b) => a.seconds - b.seconds);
+
+      if (!parsedSegments.length) {
+        return { ok: false, error: 'Nessun segmento valido con "time" e "ita".' };
+      }
+
+      return {
+        ok: true,
+        segments: parsedSegments,
+        title: typeof data.title === "string" ? data.title.trim() : "",
+        warning
+      };
+    },
+
+    findTranslation(seconds) {
+      let low = 0;
+      let high = this.segments.length - 1;
+      let found = -1;
+
+      while (low <= high) {
+        const mid = (low + high) >> 1;
+        if (this.segments[mid].seconds <= seconds) {
+          found = mid;
+          low = mid + 1;
+        } else {
+          high = mid - 1;
+        }
+      }
+
+      if (found < 0) return null;
+      const delta = seconds - this.segments[found].seconds;
+      if (delta > 20) return null;
+      return this.segments[found];
+    },
+
+    getTextTarget(segmentElement) {
+      return (
+        segmentElement.querySelector(this.SELECTORS.textPrimary) ||
+        segmentElement.querySelector(this.SELECTORS.textFallback)
+      );
+    },
+
+    processSegment(segmentElement) {
+      if (!this.active || !(segmentElement instanceof Element)) return;
+
+      const timestampElement = segmentElement.querySelector(this.SELECTORS.timestamp);
+      const textElement = this.getTextTarget(segmentElement);
+      if (!timestampElement || !textElement) return;
+
+      const seconds = this.toSeconds(timestampElement.textContent.trim());
+      if (!Number.isFinite(seconds)) return;
+
+      const target = this.findTranslation(seconds);
+      if (!target) return;
+
+      if (!this.originalTexts.has(textElement)) {
+        this.originalTexts.set(textElement, textElement.textContent);
+      }
+
+      if (textElement.textContent !== target.ita) {
+        this.translatedTexts.set(textElement, target.ita);
+        this.isApplyingMutation = true;
+        try {
+          textElement.textContent = target.ita;
+        } finally {
+          this.isApplyingMutation = false;
+        }
+      }
+    },
+
+    scan(root = document) {
+      if (!this.active) return;
+
+      if (root instanceof Element && root.matches(this.SELECTORS.segment)) {
+        this.processSegment(root);
+      }
+      if (root.querySelectorAll) {
+        root.querySelectorAll(this.SELECTORS.segment).forEach((el) => this.processSegment(el));
+      }
+    },
+
+    shouldIgnoreMutationTarget(node) {
+      const el = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+      if (!el) return true;
+      return Boolean(
+        el.closest("#yt-tts-toolbar-root, #movie_player, #yt-ext-help, #yt-ext-osd")
+      );
+    },
+
+    startObserver() {
+      this.stopObserver();
+      this.observer = new MutationObserver((mutations) => {
+        if (!this.active || this.isApplyingMutation) return;
+
+        for (const mutation of mutations) {
+          if (this.shouldIgnoreMutationTarget(mutation.target)) continue;
+
+          if (mutation.type === "characterData") {
+            const parent = mutation.target.parentElement;
+            const segment = parent && parent.closest(this.SELECTORS.segment);
+            if (segment) this.processSegment(segment);
+          } else if (mutation.type === "childList") {
+            mutation.addedNodes.forEach((node) => {
+              if (node.nodeType === Node.ELEMENT_NODE) {
+                this.scan(node);
+              } else if (node.nodeType === Node.TEXT_NODE) {
+                const parent = node.parentElement;
+                const segment = parent && parent.closest(this.SELECTORS.segment);
+                if (segment) this.processSegment(segment);
+              }
+            });
+
+            const changedEl =
+              mutation.target.nodeType === Node.ELEMENT_NODE
+                ? mutation.target
+                : mutation.target.parentElement;
+            const segment = changedEl && changedEl.closest(this.SELECTORS.segment);
+            if (segment) this.processSegment(segment);
+          }
+        }
+      });
+
+      this.observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    },
+
+    stopObserver() {
+      if (this.observer) {
+        this.observer.disconnect();
+        this.observer = null;
+      }
+    },
+
+    loadAndActivate(rawText) {
+      const parsed = this.sanitizeAndParse(rawText);
+      if (!parsed.ok) return parsed;
+
+      if (this.active) {
+        this.deactivate(false);
+      } else {
+        this.originalTexts.clear();
+        this.translatedTexts.clear();
+      }
+
+      this.segments = parsed.segments;
+      this.title = parsed.title;
+      this.warning = parsed.warning;
+      state.transcriptJsonSegmentsCount = this.segments.length;
+
+      this.activate();
+      return {
+        ok: true,
+        count: this.segments.length,
+        warning: this.warning
+      };
+    },
+
+    activate() {
+      if (!this.segments.length) return false;
+
+      this.active = true;
+      state.transcriptJsonActive = true;
+      state.transcriptJsonSegmentsCount = this.segments.length;
+
+      if (state.currentLang !== "it-IT") {
+        if (!state.previousLangBeforeJson) {
+          state.previousLangBeforeJson = state.currentLang;
+        }
+        state.currentLang = "it-IT";
+        logger.lang("[LINGUA] Switch automatico su it-IT per trascrizione JSON");
+      }
+
+      state.ultimoTestoRegistrato = "";
+      synth.cancel();
+      attivaTrascrizioneSeDisponibile();
+
+      this.scan();
+      this.startObserver();
+
+      window.__ytItalianTranscriptStop = () => this.clearAndReset();
+
+      if (typeof ui !== "undefined") {
+        ui.syncToolbar();
+        ui.showOSD(`🇮🇹 Trascrizione JSON attiva (${this.segments.length} seg.)`);
+      }
+      logger.action(`📝 [TRASCRIZIONE JSON] Attivata (${this.segments.length} segmenti caricati)`);
+      return true;
+    },
+
+    deactivate(restoreLang = true) {
+      this.active = false;
+      this.stopObserver();
+
+      this.isApplyingMutation = true;
+      try {
+        for (const [element, original] of this.originalTexts.entries()) {
+          if (element && element.isConnected) {
+            element.textContent = original;
+          }
+        }
+      } finally {
+        this.isApplyingMutation = false;
+      }
+
+      this.originalTexts.clear();
+      this.translatedTexts.clear();
+      state.transcriptJsonActive = false;
+
+      if (restoreLang && state.previousLangBeforeJson) {
+        state.currentLang = state.previousLangBeforeJson;
+        state.previousLangBeforeJson = null;
+        logger.lang(`[LINGUA] Ripristinata su ${state.currentLang}`);
+      }
+
+      state.ultimoTestoRegistrato = "";
+      synth.cancel();
+
+      if (typeof ui !== "undefined") {
+        ui.syncToolbar();
+        if (restoreLang) ui.showOSD("↩️ Trascrizione Originale Ripristinata");
+      }
+      if (restoreLang) logger.sys("↩️ [TRASCRIZIONE JSON] Disattivata, testi originali ripristinati.");
+    },
+
+    clearAndReset() {
+      const hadData = this.active || this.segments.length > 0;
+      this.deactivate(true);
+      this.segments = [];
+      this.title = "";
+      this.warning = "";
+      state.transcriptJsonSegmentsCount = 0;
+      delete window.__ytItalianTranscriptStop;
+      if (typeof ui !== "undefined") ui.syncToolbar();
+      if (hadData) logger.sys("🗑️ [TRASCRIZIONE JSON] Cache JSON azzerata.");
+    }
+  };
+  
+  // ----------------------------------------------------------------------
+  
+  // --- 3. CONTROLLER DEL PLAYER VIDEO ---
+  const videoController = {
+    play(video) {
+      const player = getMoviePlayer();
+      if (player && typeof player.playVideo === "function") {
+        player.playVideo();
+      } else if (video) {
+        video.play().catch(() => {});
+      }
+    },
+    pause(video) {
+      const player = getMoviePlayer();
+      if (player && typeof player.pauseVideo === "function") {
+        player.pauseVideo();
+      } else if (video) {
+        video.pause();
+      }
+    }
+  };
+
+  // --- 4. CONTROLLER VIDEO MAXIMIZER (CINEMA & SOTTOTITOLI COMPATTI) ---
+  const maximizerController = {
+    STYLE_ID: "yt-custom-layout-override",
+    toggle(forceState) {
+      state.massimizzaVideo = typeof forceState === "boolean" ? forceState : !state.massimizzaVideo;
+      let styleEl = document.getElementById(this.STYLE_ID);
+
+      if (state.massimizzaVideo) {
+        if (!styleEl) {
+          styleEl = document.createElement("style");
+          styleEl.id = this.STYLE_ID;
+          document.head.appendChild(styleEl);
+        }
+        styleEl.textContent = `
+          #masthead-container.ytd-app { position: static !important; }
+          ytd-watch-flexy, ytd-watch-flexy[flexy] {
+            --ytd-watch-flexy-min-player-height: 843px !important;
+            --ytd-watch-flexy-max-player-height: 843px !important;
+            --ytd-watch-flexy-min-player-width:  1500px !important;
+            --ytd-watch-flexy-max-player-width: 1500px !important;
+            --ytd-watch-flexy-sidebar-width: 210px !important;
+            --ytd-watch-flexy-sidebar-min-width: 90px !important;
+            --ytd-watch-flexy-horizontal-page-margin: 0px !important;
+            padding-left: 0px !important;
+            padding-right: 0px !important;
+          }
+          #columns.ytd-watch-flexy {
+            padding-left: 0px !important;
+            padding-right: 0px !important;
+            margin-left: 0px !important;
+            justify-content: flex-start !important;
+          }
+          #primary.ytd-watch-flexy,
+          #player-container-outer.ytd-watch-flexy,
+          #player-container-inner.ytd-watch-flexy,
+          #player-container {
+            max-width: 1500px !important;
+            margin-left: 0px !important;
+            padding-left: 0px !important;
+            padding-right: 0px !important;
+            left: 0px !important;
+          }
+          #movie_player, #movie_player video {
+            width: 1500px !important;
+            height: 843px !important;
+            left: 0px !important;
+          }
+          #secondary.ytd-watch-flexy,
+          ytd-engagement-panel-section-list-renderer[target-id*="transcript"] {
+            width: 210px !important;
+            min-width: 90px !important;
+            padding-left: 0px !important;
+            padding-right: 0px !important;
+            margin-left: 0px !important;
+          }
+          transcript-segment-view-model,
+          .ytwTranscriptSegmentViewModelHost,
+          .ytwTranscriptSegmentViewModelHost *,
+          .ytwTranscriptSegmentViewModelTimestamp,
+          .ytwTranscriptSegmentViewModelTranscriptText {
+            font-size: 12px !important;
+            line-height: 14px !important;
+          }
+          transcript-segment-view-model,
+          .ytwTranscriptSegmentViewModelHost {
+            min-height: unset !important;
+            padding-top: 2px !important;
+            padding-bottom: 2px !important;
+            margin: 0px !important;
+          }
+        `;
+        logger.action("🎬 [Maximizer] ATTIVATO (1500x843px)");
+        ui.showOSD("🎬 Maximizer: ATTIVO");
+      } else {
+        if (styleEl) styleEl.remove();
+        logger.action("↩️ [Maximizer] DISATTIVATO (Layout Default)");
+        ui.showOSD("↩️ Maximizer: DISATTIVATO");
+      }
+      window.dispatchEvent(new Event("resize"));
+      storageManager.save();
+      ui.syncToolbar();
+    }
+  };
+
+  // --- 5. CONFIGURAZIONE LINGUE E SINTESI ---
+  const LANG_MAP = {
+    Digit1: { code: "it-IT", label: "ITALIANO", icon: "IT" },
+    Digit2: { code: "en-US", label: "ENGLISH (US)", icon: "US" },
+    Digit3: { code: "en-GB", label: "ENGLISH (UK)", icon: "UK" },
+    Digit4: { code: "fr-FR", label: "FRANÇAIS", icon: "FR" },
+    Digit5: { code: "es-ES", label: "ESPAÑOL", icon: "ES" }
+  };
+
+  const getBestVoiceForLang = (langCode) => {
+    const voices = synth.getVoices();
+    const qualityKeywords = ["Google", "Natural", "Enhanced", "Premium", "Neural", "Alice", "Paola"];
+    let best = voices.find(v => v.lang.includes(langCode) && qualityKeywords.some(k => v.name.includes(k)));
+    return best || voices.find(v => v.lang.includes(langCode));
+  };
+
+  const pulisciTesto = (t) => t.replace(/^(\s*\d{0,2}:?\d{1,2}:\d{2}\s*)/, "").trim();
+
+  // --- 6. FABBRICA GLIFI VETTORIALI SVG (ZERO-SINK DOM API) ---
+  const SVG_DEFS = {
+    drag: {
+      viewBox: "0 0 24 24", w: 14, h: 14,
+      circles: [[9, 5, 1.5], [9, 12, 1.5], [9, 19, 1.5], [15, 5, 1.5], [15, 12, 1.5], [15, 19, 1.5]]
+    },
+    power: {
+      viewBox: "0 0 24 24", w: 16, h: 16,
+      paths: ["M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z"]
+    },
+    play: {
+      viewBox: "0 0 24 24", w: 16, h: 16,
+      paths: ["M8 5v14l11-7z"]
+    },
+    pause: {
+      viewBox: "0 0 24 24", w: 16, h: 16,
+      paths: ["M6 19h4V5H6v14zm8-14v14h4V5h-4z"]
+    },
+    micOn: {
+      viewBox: "0 0 24 24", w: 16, h: 16,
+      paths: ["M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"]
+    },
+    micOff: {
+      viewBox: "0 0 24 24", w: 16, h: 16,
+      paths: ["M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-1.02.9-2.18.9-3.28zm-4.02.17L15 11.05V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l4.08 4.08c-.84.53-1.83.88-2.73.97V21h2v-2.03c1.07-.12 2.08-.5 2.97-1.07l2.76 2.76 1.27-1.27L4.27 3zM12 4c.55 0 1 .45 1 1v5.17l-2-2V5c0-.55.45-1 1-1z"]
+    },
+    sync: {
+      viewBox: "0 0 24 24", w: 16, h: 16,
+      paths: ["M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"]
+    },
+    back5: {
+      viewBox: "0 0 24 24", w: 16, h: 16,
+      paths: ["M12.5 3C7.81 3 4 6.81 4 11.5H1l4 4 4-4H6c0-3.59 2.91-6.5 6.5-6.5s6.5 2.91 6.5 6.5-2.91 6.5-6.5 6.5c-1.7 0-3.24-.65-4.4-1.72l-1.42 1.42C9.52 19.12 11.23 20 13.1 20c4.97 0 9-4.03 9-9s-4.03-9-9.6-8zm-2.1 11.8v-4.6h3.6v1.3h-2.2v.7h1.4c.8 0 1.4.5 1.4 1.3s-.6 1.3-1.4 1.3h-2.8z"]
+    },
+    fwd5: {
+      viewBox: "0 0 24 24", w: 16, h: 16,
+      paths: ["M11.5 3C16.19 3 20 6.81 20 11.5h3l-4 4-4-4h3c0-3.59-2.91-6.5-6.5-6.5S5 7.91 5 11.5 7.91 18 11.5 18c1.7 0 3.24-.65 4.4-1.72l1.42 1.42C15.98 19.12 14.27 20 12.4 20 7.43 20 3.4 15.97 3.4 11s4.03-9 9.6-8zm-.6 11.8v-4.6h3.6v1.3h-2.2v.7h1.4c.8 0 1.4.5 1.4 1.3s-.6 1.3-1.4 1.3h-2.8z"]
+    },
+    minus: {
+      viewBox: "0 0 24 24", w: 14, h: 14,
+      paths: ["M19 13H5v-2h14v2z"]
+    },
+    plus: {
+      viewBox: "0 0 24 24", w: 14, h: 14,
+      paths: ["M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"]
+    },
+    maximize: {
+      viewBox: "0 0 24 24", w: 16, h: 16,
+      paths: ["M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"]
+    },
+    help: {
+      viewBox: "0 0 24 24", w: 16, h: 16,
+      paths: ["M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 16h-2v-2h2v2zm1.07-7.75l-.9.92C12.45 11.9 12 12.5 12 14h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"]
+    },
+    collapse: {
+      viewBox: "0 0 24 24", w: 14, h: 14,
+      paths: ["M19 13H5v-2h14v2z"]
+    },
+    badgeVoice: {
+      viewBox: "0 0 24 24", w: 20, h: 20,
+      paths: ["M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zm7 9c0 3.53-2.61 6.43-6 6.92V21h-2v-3.08c-3.39-.49-6-3.39-6-6.92h2c0 2.76 2.24 5 5 5s5-2.24 5-5h2z"]
+    },
+    save: {
+      viewBox: "0 0 24 24", w: 16, h: 16,
+      paths: ["M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"]
+    },
+    volumeUp: {
+      viewBox: "0 0 24 24", w: 15, h: 15,
+      paths: ["M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"]
+    },
+    volumeMute: {
+      viewBox: "0 0 24 24", w: 15, h: 15,
+      paths: ["M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"]
+    },
+    switchVideo: {
+      viewBox: "0 0 24 24", w: 16, h: 16,
+      paths: ["M10 8v8l6-4-6-4zm9-5H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"]
+    },
+    jsonTranscript: {
+      viewBox: "0 0 24 24", w: 16, h: 16,
+      paths: ["M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z"]
+    },
+	close: {
+      viewBox: "0 0 24 24", w: 24, h: 24,
+      paths: ["M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"]
+    }
+  };
+
+  const createSvgElement = (key) => {
+    const def = SVG_DEFS[key];
+    if (!def) return document.createElement("span");
+
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", def.viewBox);
+    svg.setAttribute("width", String(def.w));
+    svg.setAttribute("height", String(def.h));
+    svg.setAttribute("fill", "currentColor");
+
+    if (def.circles) {
+      def.circles.forEach(([cx, cy, r]) => {
+        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c.setAttribute("cx", String(cx));
+        c.setAttribute("cy", String(cy));
+        c.setAttribute("r", String(r));
+        svg.appendChild(c);
+      });
+    }
+
+    if (def.paths) {
+      def.paths.forEach((d) => {
+        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        p.setAttribute("d", d);
+        svg.appendChild(p);
+      });
+    }
+
+    return svg;
+  };
+  
+  // --- 7. GESTORE INTERFACCIA UTENTE (SHADOW DOM & CSP-SAFE DOM) ---
+  class UIManager {
+    constructor() {
+      this.host = null;
+      this.root = null;
+      this.osd = null;
+      this.help = null;
+      this.toolbarEl = null;
+      this.pillEl = null;
+      this.urlDialogEl = null;
+      this.urlInputEl = null;
+      this.urlErrorEl = null;
+      this.jsonDialogEl = null;
+      this.jsonFileInputEl = null;
+      this.jsonFileNameEl = null;
+      this.jsonTextareaEl = null;
+      this.jsonStatusEl = null;
+      this.jsonErrorEl = null;
+      this.jsonToggleBtnEl = null;
+      this.isDragging = false;
+      this.suppressPillClick = false;
+      this.dragOffset = { x: 0, y: 0 };
+      this.init();
+    }
+
+    init() {
+      // Iniezione Host e Shadow DOM
+      this.host = document.createElement("div");
+      this.host.id = "yt-tts-toolbar-root";
+      document.body.appendChild(this.host);
+      this.root = this.host.attachShadow({ mode: "open" });
+
+      this.injectStyles();
+      this.render();
+      this.setupDragging();
+      this.injectOSDandHelp();
+
+      if (state.persistenzaAttiva && state.toolbarPos) {
+        this.applyToolbarPosition(state.toolbarPos);
+      }
+      if (state.persistenzaAttiva && state.toolbarMinimized) {
+        this.setMinimized(true, true);
+      }
+    }
+
+    injectStyles() {
+      const style = document.createElement("style");
+      style.textContent = `
+        :host {
+          all: initial;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          font-size: 13px;
+          color: #fff;
+          z-index: 2147483647;
+          position: fixed;
+          user-select: none;
+        }
+        .toolbar {
+          position: fixed;
+          top: 60px;
+          left: 20px;
+          display: flex;
+          flex-wrap: wrap;
+          max-width: calc(100vw - 24px);
+          align-items: center;
+          gap: 6px;
+          background: rgba(18, 18, 18, 0.88);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+          border-radius: 12px;
+          padding: 6px 10px;
+          transition: border-color 0.2s, opacity 0.2s;
+          box-sizing: border-box;
+        }
+        .toolbar.disabled {
+          opacity: 0.6;
+          filter: grayscale(0.8);
+        }
+        .drag-handle {
+          cursor: grab;
+          display: flex;
+          align-items: center;
+          padding: 4px;
+          color: rgba(255, 255, 255, 0.4);
+          border-radius: 4px;
+        }
+        .drag-handle:hover {
+          color: #fff;
+          background: rgba(255, 255, 255, 0.1);
+        }
+        .drag-handle:active { cursor: grabbing; }
+        .separator {
+          width: 1px;
+          height: 20px;
+          background: rgba(255, 255, 255, 0.15);
+          margin: 0 2px;
+        }
+        .btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 4px;
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          color: #eee;
+          padding: 6px 9px;
+          border-radius: 8px;
+          cursor: pointer;
+          font-size: 12px;
+          font-weight: 500;
+          transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn:hover {
+          background: rgba(255, 255, 255, 0.18);
+          color: #fff;
+          border-color: rgba(255, 255, 255, 0.3);
+          transform: translateY(-1px);
+        }
+        .btn:active { transform: translateY(0); }
+        .btn.active-green {
+          background: rgba(46, 125, 50, 0.45);
+          border-color: #4CAF50;
+          color: #81C784;
+        }
+        .btn.active-blue {
+          background: rgba(21, 101, 192, 0.45);
+          border-color: #2196F3;
+          color: #90CAF9;
+        }
+        .btn.active-red {
+          background: rgba(183, 28, 28, 0.55);
+          border-color: #F44336;
+          color: #EF9A9A;
+        }
+        .btn.active-purple {
+          background: rgba(106, 27, 154, 0.55);
+          border-color: #AB47BC;
+          color: #E1BEE7;
+        }
+        .btn.active-amber {
+          background: rgba(245, 124, 0, 0.45);
+          border-color: #FFA726;
+          color: #FFE082;
+        }
+        .speed-label {
+          min-width: 42px;
+          text-align: center;
+          font-family: monospace;
+          font-size: 12px;
+          font-weight: bold;
+          color: #FFD54F;
+        }
+        .vol-label {
+          min-width: 36px;
+          text-align: center;
+          font-family: monospace;
+          font-size: 12px;
+          font-weight: bold;
+          color: #80CBC4;
+        }
+        select.lang-select {
+          background: rgba(30, 30, 30, 0.95);
+          color: #fff;
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          border-radius: 6px;
+          padding: 4px 6px;
+          font-size: 11px;
+          font-weight: bold;
+          cursor: pointer;
+          outline: none;
+        }
+        .pill {
+          position: fixed;
+          top: 60px;
+          left: 20px;
+          width: 38px;
+          height: 38px;
+          border-radius: 50%;
+          background: rgba(18, 18, 18, 0.92);
+          border: 1.5px solid #4CAF50;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+          display: none;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          color: #4CAF50;
+          transition: transform 0.2s, border-color 0.2s;
+        }
+        .pill:hover {
+          transform: scale(1.08);
+          border-color: #81C784;
+          color: #81C784;
+        }
+        .pill.disabled {
+          border-color: #757575;
+          color: #757575;
+        }
+        .url-modal-backdrop {
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.65);
+          backdrop-filter: blur(4px);
+          display: none;
+          align-items: center;
+          justify-content: center;
+          z-index: 2147483647;
+        }
+        .url-modal {
+          width: 480px;
+          max-width: 92vw;
+          background: rgba(20, 20, 20, 0.98);
+          border: 1px solid rgba(255, 255, 255, 0.22);
+          border-radius: 14px;
+          padding: 20px;
+          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          box-sizing: border-box;
+          user-select: text;
+        }
+        .url-modal-title {
+          font-size: 16px;
+          font-weight: bold;
+          color: #81C784;
+          margin: 0;
+        }
+        .url-modal-input {
+          width: 100%;
+          padding: 10px 12px;
+          border-radius: 8px;
+          border: 1px solid rgba(255, 255, 255, 0.25);
+          background: rgba(255, 255, 255, 0.08);
+          color: #fff;
+          font-size: 13px;
+          outline: none;
+          box-sizing: border-box;
+        }
+        .url-modal-input:focus {
+          border-color: #4CAF50;
+          background: rgba(255, 255, 255, 0.12);
+        }
+        .url-modal-error {
+          color: #EF9A9A;
+          font-size: 12px;
+          min-height: 16px;
+        }
+        .url-modal-actions {
+          display: flex;
+          justify-content: flex-end;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .url-btn-confirm {
+          background: rgba(46, 125, 50, 0.8);
+          border-color: #4CAF50;
+          color: #fff;
+          padding: 8px 14px;
+        }
+        .url-btn-cancel {
+          padding: 8px 14px;
+        }
+        .json-modal {
+          width: 620px;
+          max-width: 94vw;
+        }
+        .json-status-badge {
+          font-size: 12px;
+          padding: 8px 10px;
+          border-radius: 8px;
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          color: #ccc;
+        }
+        .json-status-badge.active {
+          background: rgba(46, 125, 50, 0.25);
+          border-color: #4CAF50;
+          color: #A5D6A7;
+        }
+        .json-status-badge.paused {
+          background: rgba(245, 124, 0, 0.2);
+          border-color: #FFA726;
+          color: #FFE082;
+        }
+        .json-file-row {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        .json-file-name {
+          font-size: 12px;
+          color: #aaa;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          max-width: 340px;
+        }
+        .json-modal-textarea {
+          width: 100%;
+          min-height: 180px;
+          max-height: 40vh;
+          padding: 10px 12px;
+          border-radius: 8px;
+          border: 1px solid rgba(255, 255, 255, 0.25);
+          background: rgba(255, 255, 255, 0.08);
+          color: #fff;
+          font-family: monospace;
+          font-size: 12px;
+          line-height: 1.45;
+          resize: vertical;
+          outline: none;
+          box-sizing: border-box;
+        }
+        .json-modal-textarea:focus {
+          border-color: #4CAF50;
+          background: rgba(255, 255, 255, 0.12);
+        }
+        .json-btn-toggle {
+          margin-right: auto;
+          padding: 8px 12px;
+        }
+        .json-btn-toggle.is-active {
+          background: rgba(183, 28, 28, 0.6);
+          border-color: #F44336;
+          color: #FFCDD2;
+        }
+        .json-btn-toggle.is-paused {
+          background: rgba(21, 101, 192, 0.55);
+          border-color: #2196F3;
+          color: #BBDEFB;
+        }
+      `;
+      this.root.appendChild(style);
+    }
+
+    createButton(id, title, svgKey, extraContent = null) {
+      const btn = document.createElement("button");
+      btn.className = "btn";
+      btn.id = id;
+      btn.title = title;
+      if (svgKey) btn.appendChild(createSvgElement(svgKey));
+      if (extraContent) btn.appendChild(extraContent);
+      return btn;
+    }
+
+    createSeparator() {
+      const sep = document.createElement("div");
+      sep.className = "separator";
+      return sep;
+    }
+
+    render() {
+      this.toolbarEl = document.createElement("div");
+      this.toolbarEl.className = "toolbar";
+
+      const dragHandle = document.createElement("div");
+      dragHandle.className = "drag-handle";
+      dragHandle.title = "Trascina la Toolbar";
+      dragHandle.appendChild(createSvgElement("drag"));
+      this.toolbarEl.appendChild(dragHandle);
+
+      // Power & Persistenza
+      this.toolbarEl.appendChild(this.createButton("btn-power", "Sistema ON/OFF [CTRL+SHIFT+E]", "power"));
+      this.toolbarEl.appendChild(this.createButton("btn-persist", "Persistenza Stato ON/OFF [CTRL+SHIFT+Z]", "save"));
+      this.toolbarEl.appendChild(this.createSeparator());
+
+      // Controlli Riproduzione
+      this.toolbarEl.appendChild(this.createButton("btn-block", "Blocco Totale Video+Voce [CTRL+SHIFT+A / K]", "play"));
+      this.toolbarEl.appendChild(this.createButton("btn-tts", "Attiva/Disattiva Voce [CTRL+SHIFT+S / F]", "micOn"));
+      this.toolbarEl.appendChild(this.createButton("btn-dynamic", "Pausa Dinamica [CTRL+SHIFT+D]", "sync"));
+      this.toolbarEl.appendChild(this.createSeparator());
+
+      // Ricerca Temporale
+      this.toolbarEl.appendChild(this.createButton("btn-back", "Indietro 5 sec. [CTRL+SHIFT+← / J]", "back5"));
+      this.toolbarEl.appendChild(this.createButton("btn-fwd", "Avanti 5 sec. [CTRL+SHIFT+→ / L]", "fwd5"));
+      this.toolbarEl.appendChild(this.createSeparator());
+
+      // Velocità
+      this.toolbarEl.appendChild(this.createButton("btn-speed-down", "Rallenta -0.25x [CTRL+SHIFT+↓ / M]", "minus"));
+
+      const speedLabel = document.createElement("span");
+      speedLabel.className = "speed-label";
+      speedLabel.id = "speed-indicator";
+      speedLabel.textContent = "1.00x";
+      this.toolbarEl.appendChild(this.createButton("btn-speed-reset", "Reset Velocità 1.0x [CTRL+SHIFT+Space]", null, speedLabel));
+
+      this.toolbarEl.appendChild(this.createButton("btn-speed-up", "Accelera +0.25x [CTRL+SHIFT+↑ / I]", "plus"));
+      this.toolbarEl.appendChild(this.createSeparator());
+
+      // Volume TTS
+      this.toolbarEl.appendChild(this.createButton("btn-vol-down", "Volume TTS -10% [CTRL+SHIFT+8]", "minus"));
+
+      const volIconWrap = document.createElement("span");
+      volIconWrap.id = "vol-icon-wrap";
+      volIconWrap.style.display = "inline-flex";
+      volIconWrap.appendChild(createSvgElement("volumeUp"));
+
+      const volLabel = document.createElement("span");
+      volLabel.className = "vol-label";
+      volLabel.id = "vol-indicator";
+      volLabel.textContent = "100%";
+
+      const btnVolReset = this.createButton("btn-vol-reset", "Reset Volume TTS 100% [CTRL+SHIFT+0]", null, volIconWrap);
+      btnVolReset.appendChild(volLabel);
+      this.toolbarEl.appendChild(btnVolReset);
+
+      this.toolbarEl.appendChild(this.createButton("btn-vol-up", "Volume TTS +10% [CTRL+SHIFT+9]", "plus"));
+      this.toolbarEl.appendChild(this.createSeparator());
+
+      // Selettore Lingua
+      const selectLang = document.createElement("select");
+      selectLang.className = "lang-select";
+      selectLang.id = "select-lang";
+      selectLang.title = "Lingua Sintesi [CTRL+SHIFT+1..5]";
+
+      const langs = [
+        { code: "it-IT", label: "🇮🇹 IT" },
+        { code: "en-US", label: "🇺🇸 US" },
+        { code: "en-GB", label: "🇬🇧 UK" },
+        { code: "fr-FR", label: "🇫🇷 FR" },
+        { code: "es-ES", label: "🇪🇸 ES" }
+      ];
+      langs.forEach((l) => {
+        const opt = document.createElement("option");
+        opt.value = l.code;
+        opt.textContent = l.label;
+        selectLang.appendChild(opt);
+      });
+      this.toolbarEl.appendChild(selectLang);
+      this.toolbarEl.appendChild(this.createSeparator());
+
+      // Cambia Video, Trascrizione JSON, Maximizer, Help, Collasso
+      this.toolbarEl.appendChild(this.createButton("btn-change-video", "Cambia Video da URL [CTRL+SHIFT+U]", "switchVideo"));
+      this.toolbarEl.appendChild(this.createButton("btn-json-transcript", "Trascrizione Bilingue JSON (IT) [CTRL+SHIFT+Y]", "jsonTranscript"));
+      this.toolbarEl.appendChild(this.createButton("btn-maximize", "Video Maximizer 1500px [CTRL+SHIFT+X]", "maximize"));
+      this.toolbarEl.appendChild(this.createButton("btn-help", "Mostra Guida [CTRL+SHIFT+?]", "help"));
+      this.toolbarEl.appendChild(this.createButton("btn-collapse", "Minimizza/Espandi barra [CTRL+SHIFT+H]", "collapse"));
+
+      // Costruzione Pill/Badge circolare
+      this.pillEl = document.createElement("div");
+      this.pillEl.className = "pill";
+      this.pillEl.title = "Clicca o premi CTRL+SHIFT+H per espandere la Toolbar YT-TTS";
+      this.pillEl.appendChild(createSvgElement("badgeVoice"));
+
+      // Costruzione Popover Cambia Video in Shadow DOM (CSP-safe)
+      this.urlDialogEl = document.createElement("div");
+      this.urlDialogEl.className = "url-modal-backdrop";
+
+      const modalBox = document.createElement("div");
+      modalBox.className = "url-modal";
+
+      const modalTitle = document.createElement("h3");
+      modalTitle.className = "url-modal-title";
+      modalTitle.textContent = "🎬 Cambia Video YouTube";
+
+      this.urlInputEl = document.createElement("input");
+      this.urlInputEl.type = "text";
+      this.urlInputEl.className = "url-modal-input";
+      this.urlInputEl.placeholder = "Incolla URL YouTube (es. https://www.youtube.com/watch?v=... o youtu.be/...)";
+
+      this.urlErrorEl = document.createElement("div");
+      this.urlErrorEl.className = "url-modal-error";
+
+      const modalActions = document.createElement("div");
+      modalActions.className = "url-modal-actions";
+
+      const btnCancel = document.createElement("button");
+      btnCancel.className = "btn url-btn-cancel";
+      btnCancel.id = "btn-url-cancel";
+      btnCancel.textContent = "Annulla";
+
+      const btnConfirm = document.createElement("button");
+      btnConfirm.className = "btn url-btn-confirm";
+      btnConfirm.id = "btn-url-confirm";
+      btnConfirm.textContent = "Carica Video";
+
+      modalActions.appendChild(btnCancel);
+      modalActions.appendChild(btnConfirm);
+
+      modalBox.appendChild(modalTitle);
+      modalBox.appendChild(this.urlInputEl);
+      modalBox.appendChild(this.urlErrorEl);
+      modalBox.appendChild(modalActions);
+      this.urlDialogEl.appendChild(modalBox);
+
+      // Costruzione Modale Trascrizione Bilingue JSON in Shadow DOM (CSP-safe)
+      this.jsonDialogEl = document.createElement("div");
+      this.jsonDialogEl.className = "url-modal-backdrop";
+
+      const jsonBox = document.createElement("div");
+      jsonBox.className = "url-modal json-modal";
+
+      const jsonTitle = document.createElement("h3");
+      jsonTitle.className = "url-modal-title";
+      jsonTitle.textContent = "📝 Trascrizione Bilingue JSON (IT)";
+
+      this.jsonStatusEl = document.createElement("div");
+      this.jsonStatusEl.className = "json-status-badge";
+
+      const fileRow = document.createElement("div");
+      fileRow.className = "json-file-row";
+
+      this.jsonFileInputEl = document.createElement("input");
+      this.jsonFileInputEl.type = "file";
+      this.jsonFileInputEl.accept = ".json,.txt,application/json,text/plain";
+      this.jsonFileInputEl.style.display = "none";
+
+      const btnPickFile = document.createElement("button");
+      btnPickFile.type = "button";
+      btnPickFile.className = "btn";
+      btnPickFile.id = "btn-json-file-pick";
+      btnPickFile.textContent = "📂 Scegli file (.json / .txt)";
+
+      this.jsonFileNameEl = document.createElement("span");
+      this.jsonFileNameEl.className = "json-file-name";
+      this.jsonFileNameEl.textContent = "Nessun file selezionato";
+
+      fileRow.appendChild(this.jsonFileInputEl);
+      fileRow.appendChild(btnPickFile);
+      fileRow.appendChild(this.jsonFileNameEl);
+
+      this.jsonTextareaEl = document.createElement("textarea");
+      this.jsonTextareaEl.className = "json-modal-textarea";
+      this.jsonTextareaEl.placeholder = "Oppure incolla qui il JSON bilingue (anche preceduto da intestazioni come LIVELLO JSON: ...)";
+
+      this.jsonErrorEl = document.createElement("div");
+      this.jsonErrorEl.className = "url-modal-error";
+
+      const jsonActions = document.createElement("div");
+      jsonActions.className = "url-modal-actions";
+
+      this.jsonToggleBtnEl = document.createElement("button");
+      this.jsonToggleBtnEl.type = "button";
+      this.jsonToggleBtnEl.className = "btn json-btn-toggle";
+      this.jsonToggleBtnEl.id = "btn-json-toggle";
+      this.jsonToggleBtnEl.style.display = "none";
+
+      const btnJsonCancel = document.createElement("button");
+      btnJsonCancel.type = "button";
+      btnJsonCancel.className = "btn url-btn-cancel";
+      btnJsonCancel.id = "btn-json-cancel";
+      btnJsonCancel.textContent = "Annulla";
+
+      const btnJsonConfirm = document.createElement("button");
+      btnJsonConfirm.type = "button";
+      btnJsonConfirm.className = "btn url-btn-confirm";
+      btnJsonConfirm.id = "btn-json-confirm";
+      btnJsonConfirm.textContent = "Carica e Attiva";
+
+      jsonActions.appendChild(this.jsonToggleBtnEl);
+      jsonActions.appendChild(btnJsonCancel);
+      jsonActions.appendChild(btnJsonConfirm);
+
+      jsonBox.appendChild(jsonTitle);
+      jsonBox.appendChild(this.jsonStatusEl);
+      jsonBox.appendChild(fileRow);
+      jsonBox.appendChild(this.jsonTextareaEl);
+      jsonBox.appendChild(this.jsonErrorEl);
+      jsonBox.appendChild(jsonActions);
+      this.jsonDialogEl.appendChild(jsonBox);
+
+      this.root.appendChild(this.toolbarEl);
+      this.root.appendChild(this.pillEl);
+      this.root.appendChild(this.urlDialogEl);
+      this.root.appendChild(this.jsonDialogEl);
+
+      this.bindActions();
+      this.syncToolbar();
+    }
+
+    bindActions() {
+      this.root.getElementById("btn-power").onclick = () => {
+        state.systemActive = !state.systemActive;
+        if (state.systemActive) {
+          state.sintesiAbilitata = true;
+          this.showOSD("🟢 Sistema Attivato");
+          logger.sys("🟢 [SISTEMA] Attivato");
+          attivaTrascrizioneSeDisponibile();
+        } else {
+          state.sintesiAbilitata = false;
+          state.bloccoTotale = false;
+          synth.cancel();
+          this.showOSD("⚪ Sistema Spento");
+          logger.sys("⚪ [SISTEMA] Spento");
+        }
+        this.syncToolbar();
+      };
+
+      this.root.getElementById("btn-persist").onclick = () => {
+        storageManager.togglePersistence();
+      };
+
+      this.root.getElementById("btn-block").onclick = () => {
+        const video = getVideo();
+        if (!video) return;
+        state.bloccoTotale = !state.bloccoTotale;
+        if (state.bloccoTotale) {
+          videoController.pause(video);
+          synth.cancel();
+          this.showOSD("🛑 BLOCCO TOTALE");
+          logger.stop("🛑 [BLOCCO] Pausa Totale (Video + TTS)");
+        } else {
+          videoController.play(video);
+          this.showOSD("▶️ RIPRESA");
+          logger.action("▶️ [RIPRESA] Playback avviato");
+        }
+        this.syncToolbar();
+      };
+
+      this.root.getElementById("btn-tts").onclick = () => {
+        state.sintesiAbilitata = !state.sintesiAbilitata;
+        if (state.sintesiAbilitata) {
+          this.showOSD("🎙️ Sintesi: ON");
+          attivaTrascrizioneSeDisponibile();
+        } else {
+          synth.cancel();
+          this.showOSD("🔇 Sintesi: OFF");
+        }
+        this.syncToolbar();
+      };
+
+      this.root.getElementById("btn-dynamic").onclick = () => {
+        state.pausaDinamica = !state.pausaDinamica;
+        this.showOSD(state.pausaDinamica ? "🔄 Pausa Dinamica: ON" : "🔄 Pausa Dinamica: OFF");
+        storageManager.save();
+        this.syncToolbar();
+      };
+
+      this.root.getElementById("btn-back").onclick = () => {
+        const v = getVideo();
+        if (v) {
+          v.currentTime = Math.max(0, v.currentTime - 5);
+          synth.cancel();
+          state.ultimoTestoRegistrato = "";
+          this.showOSD("⏮️ -5s");
+        }
+      };
+
+      this.root.getElementById("btn-fwd").onclick = () => {
+        const v = getVideo();
+        if (v) {
+          v.currentTime += 5;
+          synth.cancel();
+          state.ultimoTestoRegistrato = "";
+          this.showOSD("⏭️ +5s");
+        }
+      };
+
+      this.root.getElementById("btn-speed-down").onclick = () => {
+        const v = getVideo();
+        if (v) {
+          v.playbackRate = Math.max(0.25, v.playbackRate - 0.25);
+          state.savedPlaybackRate = v.playbackRate;
+          storageManager.save();
+          this.showOSD(`🐌 ${v.playbackRate.toFixed(2)}x`);
+          this.syncToolbar();
+        }
+      };
+
+      this.root.getElementById("btn-speed-up").onclick = () => {
+        const v = getVideo();
+        if (v) {
+          v.playbackRate = Math.min(4.0, v.playbackRate + 0.25);
+          state.savedPlaybackRate = v.playbackRate;
+          storageManager.save();
+          this.showOSD(`⚡ ${v.playbackRate.toFixed(2)}x`);
+          this.syncToolbar();
+        }
+      };
+
+      this.root.getElementById("btn-speed-reset").onclick = () => {
+        const v = getVideo();
+        if (v) {
+          v.playbackRate = 1.0;
+          state.savedPlaybackRate = 1.0;
+          storageManager.save();
+          this.showOSD("⚖️ Reset 1.0x");
+          this.syncToolbar();
+        }
+      };
+
+      this.root.getElementById("btn-vol-down").onclick = () => {
+        this.adjustTtsVolume(-0.1);
+      };
+
+      this.root.getElementById("btn-vol-up").onclick = () => {
+        this.adjustTtsVolume(0.1);
+      };
+
+      this.root.getElementById("btn-vol-reset").onclick = () => {
+        this.resetTtsVolume();
+      };
+
+      this.root.getElementById("select-lang").onchange = (e) => {
+        state.currentLang = e.target.value;
+        state.previousLangBeforeJson = null;
+        synth.cancel();
+        state.ultimoTestoRegistrato = "";
+        storageManager.save();
+        this.showOSD(`🗣️ Lingua: ${state.currentLang}`);
+        logger.lang(`[LINGUA] Impostata su ${state.currentLang}`);
+      };
+
+      this.root.getElementById("btn-change-video").onclick = () => {
+        this.openUrlDialog();
+      };
+
+      this.root.getElementById("btn-json-transcript").onclick = () => {
+        this.openJsonDialog();
+      };
+
+      this.root.getElementById("btn-maximize").onclick = () => {
+        maximizerController.toggle();
+      };
+
+      this.root.getElementById("btn-help").onclick = () => {
+        this.toggleHelp();
+      };
+
+      this.root.getElementById("btn-collapse").onclick = () => {
+        this.setMinimized(true);
+      };
+
+      this.pillEl.onclick = () => {
+        if (this.suppressPillClick) return;
+        this.setMinimized(false);
+      };
+
+      // Eventi Dialog Cambia Video
+      this.root.getElementById("btn-url-cancel").onclick = () => {
+        this.closeUrlDialog();
+      };
+
+      this.root.getElementById("btn-url-confirm").onclick = () => {
+        this.submitUrlDialog();
+      };
+
+      this.urlDialogEl.addEventListener("click", (e) => {
+        if (e.target === this.urlDialogEl) this.closeUrlDialog();
+      });
+
+      this.urlInputEl.addEventListener("keydown", (e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") {
+          e.preventDefault();
+          this.submitUrlDialog();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          this.closeUrlDialog();
+        }
+      });
+      this.urlInputEl.addEventListener("keyup", (e) => e.stopPropagation());
+      this.urlInputEl.addEventListener("keypress", (e) => e.stopPropagation());
+
+      // Eventi Modale Trascrizione JSON
+      this.root.getElementById("btn-json-file-pick").onclick = () => {
+        this.jsonFileInputEl.click();
+      };
+
+      this.jsonFileInputEl.onchange = (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        this.jsonFileNameEl.textContent = file.name;
+        this.jsonErrorEl.textContent = "";
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          this.jsonTextareaEl.value = typeof reader.result === "string" ? reader.result : "";
+          this.jsonFileInputEl.value = "";
+        };
+        reader.onerror = () => {
+          this.jsonErrorEl.textContent = "Errore durante la lettura del file selezionato.";
+          this.jsonFileInputEl.value = "";
+        };
+        reader.readAsText(file, "UTF-8");
+      };
+
+      this.jsonToggleBtnEl.onclick = () => {
+        if (transcriptJsonController.active) {
+          transcriptJsonController.deactivate(true);
+        } else {
+          transcriptJsonController.activate();
+        }
+        this.closeJsonDialog();
+      };
+
+      this.root.getElementById("btn-json-cancel").onclick = () => {
+        this.closeJsonDialog();
+      };
+
+      this.root.getElementById("btn-json-confirm").onclick = () => {
+        this.submitJsonDialog();
+      };
+
+      this.jsonDialogEl.addEventListener("click", (e) => {
+        if (e.target === this.jsonDialogEl) this.closeJsonDialog();
+      });
+
+      this.jsonTextareaEl.addEventListener("keydown", (e) => {
+        e.stopPropagation();
+        if (e.key === "Escape") {
+          e.preventDefault();
+          this.closeJsonDialog();
+        } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          this.submitJsonDialog();
+        }
+      });
+      this.jsonTextareaEl.addEventListener("keyup", (e) => e.stopPropagation());
+      this.jsonTextareaEl.addEventListener("keypress", (e) => e.stopPropagation());
+    }
+
+    setMinimized(minimized, silent = false) {
+      state.toolbarMinimized = minimized;
+      if (minimized) {
+        this.toolbarEl.style.display = "none";
+        this.pillEl.style.display = "flex";
+        if (!silent) this.showOSD("➖ Toolbar Minimizzata");
+      } else {
+        this.toolbarEl.style.display = "flex";
+        this.pillEl.style.display = "none";
+        if (!silent) this.showOSD("🔼 Toolbar Espansa");
+      }
+      storageManager.save();
+    }
+
+    syncToolbar() {
+      const v = getVideo();
+      const speed = v ? v.playbackRate.toFixed(2) : state.savedPlaybackRate.toFixed(2);
+      const volPct = Math.round(state.ttsVolume * 100);
+
+      this.toolbarEl.classList.toggle("disabled", !state.systemActive);
+      this.pillEl.classList.toggle("disabled", !state.systemActive);
+
+      // Power
+      const btnPower = this.root.getElementById("btn-power");
+      btnPower.className = `btn ${state.systemActive ? "active-green" : ""}`;
+
+      // Persistenza
+      const btnPersist = this.root.getElementById("btn-persist");
+      btnPersist.className = `btn ${state.persistenzaAttiva ? "active-amber" : ""}`;
+
+      // Blocco
+      const btnBlock = this.root.getElementById("btn-block");
+      btnBlock.className = `btn ${state.bloccoTotale ? "active-red" : ""}`;
+      btnBlock.replaceChildren(createSvgElement(state.bloccoTotale ? "pause" : "play"));
+
+      // TTS
+      const btnTts = this.root.getElementById("btn-tts");
+      btnTts.className = `btn ${state.sintesiAbilitata ? "active-green" : ""}`;
+      btnTts.replaceChildren(createSvgElement(state.sintesiAbilitata ? "micOn" : "micOff"));
+
+      // Dinamica
+      const btnDyn = this.root.getElementById("btn-dynamic");
+      btnDyn.className = `btn ${state.pausaDinamica ? "active-blue" : ""}`;
+
+      // Trascrizione JSON
+      const btnJson = this.root.getElementById("btn-json-transcript");
+      if (state.transcriptJsonActive) {
+        btnJson.className = "btn active-green";
+      } else if (state.transcriptJsonSegmentsCount > 0) {
+        btnJson.className = "btn active-amber";
+      } else {
+        btnJson.className = "btn";
+      }
+
+      // Maximizer
+      const btnMax = this.root.getElementById("btn-maximize");
+      btnMax.className = `btn ${state.massimizzaVideo ? "active-purple" : ""}`;
+
+      // Velocità
+      this.root.getElementById("speed-indicator").textContent = `${speed}x`;
+
+      // Volume TTS
+      this.root.getElementById("vol-indicator").textContent = `${volPct}%`;
+      const volIconWrap = this.root.getElementById("vol-icon-wrap");
+      volIconWrap.replaceChildren(createSvgElement(volPct === 0 ? "volumeMute" : "volumeUp"));
+      const btnVolReset = this.root.getElementById("btn-vol-reset");
+      btnVolReset.className = `btn ${volPct === 0 ? "active-red" : ""}`;
+
+      // Lingua
+      const selLang = this.root.getElementById("select-lang");
+      if (selLang.value !== state.currentLang) selLang.value = state.currentLang;
+    }
+
+    setupDragging() {
+      const handle = this.root.querySelector(".drag-handle");
+      const DRAG_THRESHOLD = 6;
+      let activeTarget = null;
+      let startX = 0;
+      let startY = 0;
+      let hasDragged = false;
+
+      const onMouseDown = (e, element) => {
+        if (e.button !== 0) return;
+        this.isDragging = true;
+        activeTarget = element;
+        startX = e.clientX;
+        startY = e.clientY;
+        hasDragged = false;
+        const rect = activeTarget.getBoundingClientRect();
+        this.dragOffset.x = e.clientX - rect.left;
+        this.dragOffset.y = e.clientY - rect.top;
+        e.preventDefault();
+      };
+
+      handle.addEventListener("mousedown", (e) => onMouseDown(e, this.toolbarEl));
+      this.pillEl.addEventListener("mousedown", (e) => onMouseDown(e, this.pillEl));
+
+      window.addEventListener("mousemove", (e) => {
+        if (!this.isDragging || !activeTarget) return;
+
+        // Dead-zone anti-tremore di 6 px sulla pillola prima di avviare la traslazione
+        if (activeTarget === this.pillEl && !hasDragged) {
+          if (Math.hypot(e.clientX - startX, e.clientY - startY) <= DRAG_THRESHOLD) return;
+          hasDragged = true;
+        } else if (!hasDragged && (e.clientX !== startX || e.clientY !== startY)) {
+          hasDragged = true;
+        }
+
+        const x = Math.max(10, Math.min(window.innerWidth - activeTarget.offsetWidth - 10, e.clientX - this.dragOffset.x));
+        const y = Math.max(10, Math.min(window.innerHeight - activeTarget.offsetHeight - 10, e.clientY - this.dragOffset.y));
+
+        activeTarget.style.left = `${x}px`;
+        activeTarget.style.top = `${y}px`;
+
+        if (activeTarget === this.toolbarEl) {
+          this.pillEl.style.left = `${x}px`;
+          this.pillEl.style.top = `${y}px`;
+        } else {
+          this.toolbarEl.style.left = `${x}px`;
+          this.toolbarEl.style.top = `${y}px`;
+        }
+
+        state.toolbarPos = { left: Math.round(x), top: Math.round(y) };
+      });
+
+      window.addEventListener("mouseup", () => {
+        if (!this.isDragging) return;
+
+        if (activeTarget === this.pillEl && hasDragged) {
+          this.suppressPillClick = true;
+          setTimeout(() => {
+            this.suppressPillClick = false;
+          }, 0);
+        }
+
+        if (hasDragged) {
+          storageManager.save();
+        }
+
+        this.isDragging = false;
+        activeTarget = null;
+        hasDragged = false;
+      });
+    }
+
+    applyToolbarPosition(pos) {
+      if (!pos) return;
+      const w = this.toolbarEl.offsetWidth || 300;
+      const h = this.toolbarEl.offsetHeight || 40;
+      const x = Math.max(10, Math.min(window.innerWidth - w - 10, pos.left));
+      const y = Math.max(10, Math.min(window.innerHeight - h - 10, pos.top));
+      this.toolbarEl.style.left = `${x}px`;
+      this.toolbarEl.style.top = `${y}px`;
+      this.pillEl.style.left = `${x}px`;
+      this.pillEl.style.top = `${y}px`;
+    }
+
+    adjustTtsVolume(delta) {
+      const next = Math.max(0, Math.min(1, Math.round((state.ttsVolume + delta) * 10) / 10));
+      state.ttsVolume = next;
+      const pct = Math.round(next * 100);
+      if (pct === 0) {
+        synth.cancel();
+        this.showOSD("🔇 Volume TTS: 0%");
+      } else {
+        this.showOSD(`🔊 Volume TTS: ${pct}%`);
+      }
+      storageManager.save();
+      this.syncToolbar();
+    }
+
+    resetTtsVolume() {
+      state.ttsVolume = 1.0;
+      this.showOSD("🔊 Volume TTS: 100%");
+      storageManager.save();
+      this.syncToolbar();
+    }
+
+    isUrlDialogOpen() {
+      return Boolean(this.urlDialogEl && this.urlDialogEl.style.display === "flex");
+    }
+
+    openUrlDialog() {
+      if (!this.urlDialogEl) return;
+      this.urlInputEl.value = "";
+      this.urlErrorEl.textContent = "";
+      this.urlDialogEl.style.display = "flex";
+      setTimeout(() => this.urlInputEl?.focus(), 0);
+    }
+
+    closeUrlDialog() {
+      if (!this.urlDialogEl) return;
+      this.urlDialogEl.style.display = "none";
+      this.urlErrorEl.textContent = "";
+    }
+
+    toggleUrlDialog() {
+      if (this.isUrlDialogOpen()) {
+        this.closeUrlDialog();
+      } else {
+        this.openUrlDialog();
+      }
+    }
+
+    submitUrlDialog() {
+      const rawUrl = this.urlInputEl.value.trim();
+      const result = cambiaVideo(rawUrl);
+      if (!result.ok) {
+        this.urlErrorEl.textContent = result.error;
+        this.showOSD(`❌ ${result.error}`);
+        return;
+      }
+      this.closeUrlDialog();
+      this.showOSD("🎬 Caricamento nuovo video...");
+    }
+
+    isJsonDialogOpen() {
+      return Boolean(this.jsonDialogEl && this.jsonDialogEl.style.display === "flex");
+    }
+
+    updateJsonDialogState() {
+      const count = transcriptJsonController.segments.length;
+      if (transcriptJsonController.active) {
+        this.jsonStatusEl.className = "json-status-badge active";
+        this.jsonStatusEl.textContent = `🟢 Attiva: ${count} segmenti italiani caricati.`;
+        this.jsonToggleBtnEl.style.display = "inline-flex";
+        this.jsonToggleBtnEl.className = "btn json-btn-toggle is-active";
+        this.jsonToggleBtnEl.textContent = "Disattiva e Ripristina Originale";
+      } else if (count > 0) {
+        this.jsonStatusEl.className = "json-status-badge paused";
+        this.jsonStatusEl.textContent = `⏸️ In pausa: ${count} segmenti italiani pronti in memoria.`;
+        this.jsonToggleBtnEl.style.display = "inline-flex";
+        this.jsonToggleBtnEl.className = "btn json-btn-toggle is-paused";
+        this.jsonToggleBtnEl.textContent = "Riattiva Trascrizione JSON";
+      } else {
+        this.jsonStatusEl.className = "json-status-badge";
+        this.jsonStatusEl.textContent = "⚪ Nessuna trascrizione JSON caricata per questo video.";
+        this.jsonToggleBtnEl.style.display = "none";
+      }
+    }
+
+    openJsonDialog() {
+      if (!this.jsonDialogEl) return;
+      this.jsonErrorEl.textContent = "";
+      this.jsonFileInputEl.value = "";
+      this.updateJsonDialogState();
+      this.jsonDialogEl.style.display = "flex";
+      setTimeout(() => this.jsonTextareaEl?.focus(), 0);
+    }
+
+    closeJsonDialog() {
+      if (!this.jsonDialogEl) return;
+      this.jsonDialogEl.style.display = "none";
+      this.jsonErrorEl.textContent = "";
+    }
+
+    toggleJsonDialog() {
+      if (this.isJsonDialogOpen()) {
+        this.closeJsonDialog();
+      } else {
+        this.openJsonDialog();
+      }
+    }
+
+    submitJsonDialog() {
+      const rawText = this.jsonTextareaEl.value;
+      const result = transcriptJsonController.loadAndActivate(rawText);
+      if (!result.ok) {
+        this.jsonErrorEl.textContent = result.error;
+        this.showOSD(`❌ ${result.error}`);
+        return;
+      }
+      if (result.warning) {
+        logger.action(`⚠️ [TRASCRIZIONE JSON] ${result.warning}`);
+      }
+      this.closeJsonDialog();
+    }
+
+    injectOSDandHelp() {
+      if (document.getElementById("yt-ext-style")) return;
+      const style = document.createElement("style");
+      style.id = "yt-ext-style";
+      style.textContent = `
+        #yt-ext-osd {
+          position: absolute; top: 15%; left: 50%; transform: translateX(-50%);
+          background: rgba(0,0,0,0.85); color: white; padding: 12px 24px;
+          border-radius: 12px; font-family: Roboto, Arial, sans-serif; z-index: 2147483646;
+          opacity: 0; transition: opacity 0.25s ease-out; pointer-events: none;
+          font-size: 1.5em; font-weight: bold; border: 1px solid rgba(255,255,255,0.2);
+          box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+        }
+        #yt-ext-osd.visible { opacity: 1; }
+        
+        /* HELP MODAL CON FONT RADDOPPIATI E LAYOUT ADATTIVO */
+        #yt-ext-help {
+          position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+          background: rgba(15, 15, 15, 0.98); color: white; padding: 36px 40px;
+          border-radius: 20px; font-family: Roboto, Arial, sans-serif; z-index: 2147483647;
+          border: 1.5px solid #444; box-shadow: 0 20px 60px rgba(0,0,0,0.85);
+          display: none; width: 920px; max-width: 94vw; max-height: 90vh;
+          overflow-y: auto; line-height: 1.6; box-sizing: border-box;
+        }
+        #yt-ext-help .help-header {
+          display: flex; align-items: center; justify-content: space-between; gap: 16px;
+          border-bottom: 2px solid #333; padding-bottom: 12px; margin-bottom: 24px;
+        }
+        #yt-ext-help h2 {
+          margin: 0; color: #4CAF50;
+          font-size: 2.8em; /* Raddoppiato da 1.4em */
+        }
+        #yt-ext-help .help-close-btn {
+          display: inline-flex; align-items: center; justify-content: center;
+          width: 44px; height: 44px; flex-shrink: 0;
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          border-radius: 10px; color: #ddd; cursor: pointer;
+          transition: background 0.15s, color 0.15s, border-color 0.15s;
+        }
+        #yt-ext-help .help-close-btn:hover {
+          background: rgba(183, 28, 28, 0.65);
+          border-color: #F44336;
+          color: #fff;
+        }
+        #yt-ext-help .grid {
+          display: grid; grid-template-columns: 1.1fr 1.9fr; gap: 14px 24px;
+          font-size: 1.76em; /* Raddoppiato da 0.88em */
+          align-items: center;
+        }
+        #yt-ext-help .key {
+          color: #81C784; font-weight: bold; font-family: monospace;
+          background: rgba(255, 255, 255, 0.08); padding: 4px 10px;
+          border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.15);
+          display: inline-block; width: fit-content;
+        }
+        #yt-ext-help .close-hint {
+          margin-top: 32px; font-size: 1.6em; /* Raddoppiato da 0.8em */
+          color: #aaa; text-align: center; font-style: italic;
+          border-top: 1px solid #2a2a2a; padding-top: 14px;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    showOSD(message) {
+      if (!this.osd) {
+        const target = document.getElementById("movie_player") || document.body;
+        this.osd = document.createElement("div");
+        this.osd.id = "yt-ext-osd";
+        target.appendChild(this.osd);
+      }
+      this.osd.textContent = message;
+      this.osd.classList.add("visible");
+      clearTimeout(this.osdTimer);
+      this.osdTimer = setTimeout(() => this.osd?.classList.remove("visible"), 2000);
+    }
+
+    toggleHelp() {
+      if (!this.help) {
+        this.help = document.createElement("div");
+        this.help.id = "yt-ext-help";
+
+        const header = document.createElement("div");
+        header.className = "help-header";
+
+        const title = document.createElement("h2");
+        title.textContent = "⌨️ Scorciatoie (CTRL + SHIFT + ...)";
+
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "help-close-btn";
+        closeBtn.title = "Chiudi Guida [ESC / CTRL+SHIFT+?]";
+        closeBtn.setAttribute("aria-label", "Chiudi Guida");
+        closeBtn.appendChild(createSvgElement("close"));
+        closeBtn.onclick = () => {
+          this.help.style.display = "none";
+          logger.sys("ℹ️ Pannello Guida: CHIUSO");
+        };
+
+        header.appendChild(title);
+        header.appendChild(closeBtn);
+        this.help.appendChild(header);
+
+        const grid = document.createElement("div");
+        grid.className = "grid";
+
+        const shortcuts = [
+          ["E", "Accendi / Spegni Sistema"],
+          ["A / K", "Blocco / Ripresa Video+TTS"],
+          ["S / F", "Toggle Sintesi Vocale"],
+          ["D", "Toggle Pausa Dinamica"],
+          ["Z", "Salva Preferenze (ON / OFF)"],
+          ["X", "Video Maximizer (1500px)"],
+          ["U", "Cambia Video (da URL)"],
+          ["Y", "Trascrizione JSON (IT)"],
+          ["H", "Minimizza / Espandi Barra"],
+          ["1 - 5", "Lingua (IT/US/UK/FR/ES)"],
+          ["8 / 9 / 0", "Volume Voce (-10% / +10% / 100%)"],
+          ["↑ / ↓ / I / M", "Velocità (+/- 0.25x)"],
+          ["← / → / J / L", "Salto Temporale (+/- 5s)"],
+          ["Space", "Reset Velocità (1.0x)"],
+          ["? / Slash", "Mostra / Nascondi Guida"]
+        ];
+
+        shortcuts.forEach(([key, desc]) => {
+          const keyEl = document.createElement("div");
+          keyEl.className = "key";
+          keyEl.textContent = key;
+          const descEl = document.createElement("div");
+          descEl.textContent = desc;
+          grid.appendChild(keyEl);
+          grid.appendChild(descEl);
+        });
+        this.help.appendChild(grid);
+
+        const hint = document.createElement("div");
+        hint.className = "close-hint";
+        hint.textContent = "Clicca su ✕, premi ESC oppure CTRL+SHIFT+? per chiudere";
+        this.help.appendChild(hint);
+
+        document.body.appendChild(this.help);
+      }
+
+      const isVisible = this.help.style.display === "block";
+      this.help.style.display = isVisible ? "none" : "block";
+      return !isVisible;
+    }
+  }
+
+  const ui = new UIManager();
+
+  // --- 8. LOGICA CORE TTS & POLLING TRASCRIZIONE ---
+  const attivaTrascrizioneSeDisponibile = () => {
+    if (document.querySelector("ytd-transcript-search-panel-renderer")) return;
+    const btn = document.querySelector("ytd-video-description-transcript-section-renderer button") || 
+                document.querySelector('button[aria-label*="Trascrizione"]');
+    if (btn) {
+      btn.click();
+    } else {
+      const more = document.querySelector("#expand") || document.querySelector("tp-yt-paper-button#more");
+      if (more) {
+        more.click();
+        setTimeout(() => {
+          const btn2 = document.querySelector("ytd-video-description-transcript-section-renderer button");
+          if (btn2) btn2.click();
+        }, 350);
+      }
+    }
+  };
+
+  const controllaTrascrizione = () => {
+    const video = getVideo();
+    if (!state.systemActive || state.bloccoTotale || !state.sintesiAbilitata || state.seekSuspended || !video) return;
+
+    const SELETTORI = [
+      "#segments-container > ytd-transcript-segment-renderer.active div, .ytwTranscriptSegmentViewModelHostActive span",
+      "#segments-container ytd-transcript-segment-renderer.active div.segment-text",
+      "#segments-container ytd-transcript-segment-renderer[active] div.segment-text",
+      ".ytwTranscriptSegmentViewModelHostActive span",
+      ".segment.active"
+    ];
+
+    let elemento = null;
+    for (let s of SELETTORI) {
+      elemento = document.querySelector(s);
+      if (elemento) break;
+    }
+
+    if (elemento) {
+      let testo = pulisciTesto(elemento.innerText || elemento.textContent || "");
+      if (testo && testo !== state.ultimoTestoRegistrato) {
+        state.ultimoTestoRegistrato = testo;
+        const utterance = new SpeechSynthesisUtterance(testo);
+        utterance.lang = state.currentLang;
+        utterance.voice = getBestVoiceForLang(state.currentLang);
+        utterance.rate = video.playbackRate;
+        utterance.volume = state.ttsVolume;
+
+        if (!state.pausaDinamica) {
+          videoController.pause(video);
+          utterance.onend = () => {
+            if (state.systemActive && !state.bloccoTotale) videoController.play(getVideo());
+          };
+          synth.cancel();
+          synth.speak(utterance);
+        } else {
+          if (synth.speaking) {
+            videoController.pause(video);
+            utterance.onstart = () => {
+              if (!state.bloccoTotale) videoController.play(getVideo());
+            };
+          } else {
+            synth.cancel();
+          }
+          synth.speak(utterance);
+        }
+      }
+    }
+  };
+
+  // --- 9. ROUTER TASTIERA GLOBALE (INTEGRAZIONE CTRL + SHIFT) ---
+  const interceptedKeys = new Set();
+  const ARROW_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
+  const resolveKeyCode = (e) => (ARROW_KEYS.has(e.key) ? e.key : e.code);
+
+  const blockKeyEvent = (e, trackKey = true) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    if (trackKey) {
+      const physicalKey = e.code || e.key;
+      if (physicalKey) interceptedKeys.add(physicalKey);
+    }
+  };
+
+  const gestisciTasti = (e) => {
+    // Chiusura rapida del modale JSON tramite ESC (se il focus non è sulla textarea)
+    if (e.key === "Escape" && ui.isJsonDialogOpen()) {
+      blockKeyEvent(e);
+      if (e.repeat) return;
+      ui.closeJsonDialog();
+      return;
+    }
+
+    // Chiusura rapida della finestra Help tramite ESC (se aperta e senza modali aperti)
+    if (
+      e.key === "Escape" &&
+      !ui.isUrlDialogOpen() &&
+      !ui.isJsonDialogOpen() &&
+      ui.help &&
+      ui.help.style.display === "block"
+    ) {
+      blockKeyEvent(e);
+      if (e.repeat) return;
+      ui.help.style.display = "none";
+      logger.sys("ℹ️ Pannello Guida: CHIUSO (ESC)");
+      return;
+    }
+
+    if (!(e.ctrlKey && e.shiftKey)) return;
+
+    // Non interferire durante la digitazione in campi editabili o nei modali
+    const activeTag = document.activeElement?.tagName;
+    if (
+      ui.isUrlDialogOpen() ||
+      ui.isJsonDialogOpen() ||
+      activeTag === "INPUT" ||
+      activeTag === "TEXTAREA" ||
+      document.activeElement?.isContentEditable
+    ) {
+      return;
+    }
+
+    const keyCode = resolveKeyCode(e);
+
+    // GUIDA (funziona anche senza player pronto)
+    if (keyCode === "Slash" || e.key === "?") {
+      blockKeyEvent(e);
+      if (e.repeat) return;
+      const isOpen = ui.toggleHelp();
+      logger.sys(`ℹ️ Pannello Guida: ${isOpen ? "APERTO" : "CHIUSO"}`);
+      return;
+    }
+
+    // PERSISTENZA STATO (CTRL + SHIFT + Z)
+    if (keyCode === "KeyZ") {
+      blockKeyEvent(e);
+      if (e.repeat) return;
+      storageManager.togglePersistence();
+      return;
+    }
+
+    // MINIMIZZA / ESPANDI TOOLBAR (CTRL + SHIFT + H)
+    if (keyCode === "KeyH") {
+      blockKeyEvent(e);
+      if (e.repeat) return;
+      ui.setMinimized(!state.toolbarMinimized);
+      return;
+    }
+
+    // CAMBIA VIDEO DA URL (CTRL + SHIFT + U)
+    if (keyCode === "KeyU") {
+      blockKeyEvent(e);
+      if (e.repeat) return;
+      ui.toggleUrlDialog();
+      return;
+    }
+
+    // TRASCRIZIONE BILINGUE JSON (CTRL + SHIFT + Y)
+    if (keyCode === "KeyY") {
+      blockKeyEvent(e);
+      if (e.repeat) return;
+      ui.toggleJsonDialog();
+      return;
+    }
+
+    // VOLUME TTS (CTRL + SHIFT + 8 / 9 / 0)
+    if (keyCode === "Digit8") {
+      blockKeyEvent(e);
+      ui.adjustTtsVolume(-0.1);
+      return;
+    }
+    if (keyCode === "Digit9") {
+      blockKeyEvent(e);
+      ui.adjustTtsVolume(0.1);
+      return;
+    }
+    if (keyCode === "Digit0") {
+      blockKeyEvent(e);
+      ui.resetTtsVolume();
+      return;
+    }
+
+    const video = getVideo();
+    if (!video) return;
+
+    // ACCENSIONE / SPEGNIMENTO SISTEMA
+    if (keyCode === "KeyE") {
+      blockKeyEvent(e);
+      if (e.repeat) return;
+      state.systemActive = !state.systemActive;
+      if (state.systemActive) {
+        state.sintesiAbilitata = true;
+        ui.showOSD("🟢 Sistema Attivato");
+        logger.sys("🟢 [SISTEMA] Attivato");
+        attivaTrascrizioneSeDisponibile();
+      } else {
+        state.sintesiAbilitata = false;
+        state.bloccoTotale = false;
+        synth.cancel();
+        ui.showOSD("⚪ Sistema Spento");
+        logger.sys("⚪ [SISTEMA] Spento");
+        if (ui.help) ui.help.style.display = "none";
+      }
+      ui.syncToolbar();
+      return;
+    }
+
+    // VIDEO MAXIMIZER TOGGLE (CTRL + SHIFT + X)
+    if (keyCode === "KeyX") {
+      blockKeyEvent(e);
+      if (e.repeat) return;
+      maximizerController.toggle();
+      return;
+    }
+
+    // LINGUE (CTRL + SHIFT + 1..5)
+    if (LANG_MAP[keyCode]) {
+      blockKeyEvent(e);
+      const target = LANG_MAP[keyCode];
+      state.currentLang = target.code;
+      state.previousLangBeforeJson = null;
+      synth.cancel();
+      state.ultimoTestoRegistrato = "";
+      storageManager.save();
+      ui.showOSD(`🗣️ ${target.icon} ${target.label}`);
+      logger.lang(`[LINGUA] ${target.label} (${target.code})`);
+      ui.syncToolbar();
+      return;
+    }
+
+    const navKeys = ["KeyK", "KeyA", "KeyJ", "KeyL", "ArrowLeft", "ArrowRight"];
+    const speedKeys = ["ArrowUp", "KeyI", "Period", "ArrowDown", "KeyM", "Comma", "Semicolon", "Space"];
+    const toggleKeys = ["KeyK", "KeyA", "KeyS", "KeyF", "KeyD"];
+
+    if (navKeys.includes(keyCode) || speedKeys.includes(keyCode) || ["KeyS", "KeyF", "KeyD"].includes(keyCode)) {
+      blockKeyEvent(e);
+      if (e.repeat && toggleKeys.includes(keyCode)) return;
+      if (navKeys.includes(keyCode)) {
+        synth.cancel();
+        state.ultimoTestoRegistrato = "";
+        state.seekSuspended = true;
+        clearTimeout(state.seekTimeout);
+        state.seekTimeout = setTimeout(() => (state.seekSuspended = false), 500);
+      }
+    } else return;
+
+    switch (keyCode) {
+      case "KeyK":
+      case "KeyA":
+        state.bloccoTotale = !state.bloccoTotale;
+        if (state.bloccoTotale) {
+          videoController.pause(video);
+          synth.cancel();
+          ui.showOSD("🛑 BLOCCO TOTALE");
+          logger.stop("🛑 [BLOCCO] Pausa Totale");
+        } else {
+          videoController.play(video);
+          ui.showOSD("▶️ RIPRESA TOTALE");
+          logger.action("▶️ [RIPRESA] Playback avviato");
+        }
+        break;
+      case "KeyS":
+      case "KeyF":
+        state.sintesiAbilitata = !state.sintesiAbilitata;
+        if (state.sintesiAbilitata) {
+          ui.showOSD("🎙️ Sintesi: ON");
+          attivaTrascrizioneSeDisponibile();
+        } else {
+          synth.cancel();
+          ui.showOSD("🔇 Sintesi: OFF");
+        }
+        break;
+      case "KeyD":
+        state.pausaDinamica = !state.pausaDinamica;
+        storageManager.save();
+        ui.showOSD(state.pausaDinamica ? "🔄 Pausa Dinamica: ON" : "🔄 Pausa Dinamica: OFF");
+        break;
+      case "ArrowUp":
+      case "KeyI":
+      case "Period":
+        video.playbackRate = Math.min(video.playbackRate + 0.25, 4.0);
+        state.savedPlaybackRate = video.playbackRate;
+        storageManager.save();
+        ui.showOSD(`⚡ ${video.playbackRate.toFixed(2)}x`);
+        break;
+      case "ArrowDown":
+      case "KeyM":
+      case "Comma":
+      case "Semicolon":
+        video.playbackRate = Math.max(video.playbackRate - 0.25, 0.25);
+        state.savedPlaybackRate = video.playbackRate;
+        storageManager.save();
+        ui.showOSD(`🐌 ${video.playbackRate.toFixed(2)}x`);
+        break;
+      case "Space":
+        video.playbackRate = 1.0;
+        state.savedPlaybackRate = 1.0;
+        storageManager.save();
+        ui.showOSD("⚖️ Reset 1.0x");
+        break;
+      case "ArrowLeft":
+      case "KeyJ":
+        video.currentTime = Math.max(0, video.currentTime - 5);
+        ui.showOSD("⏮️ -5s");
+        break;
+      case "ArrowRight":
+      case "KeyL":
+        video.currentTime += 5;
+        ui.showOSD("⏭️ +5s");
+        break;
+    }
+    ui.syncToolbar();
+  };
+
+  const gestisciKeyUp = (e) => {
+    const physicalKey = e.code || e.key;
+    if (physicalKey && interceptedKeys.has(physicalKey)) {
+      interceptedKeys.delete(physicalKey);
+      blockKeyEvent(e, false);
+    }
+  };
+
+  const pulisciTastiIntercettati = () => {
+    interceptedKeys.clear();
+  };
+
+  // --- 10. GESTIONE FULLSCREEN E RE-PARENTING TOOLBAR ---
+  const handleFullscreenChange = () => {
+    const fsElement = document.fullscreenElement;
+    if (fsElement && ui.host) {
+      fsElement.appendChild(ui.host);
+      if (ui.osd) fsElement.appendChild(ui.osd);
+    } else if (ui.host) {
+      document.body.appendChild(ui.host);
+      const player = getMoviePlayer();
+      if (ui.osd && player) player.appendChild(ui.osd);
+    }
+  };
+
+  // --- 11. REGISTRAZIONE LISTENER E AVVIO ---
+  const applyPersistedPlaybackRate = () => {
+    if (!state.persistenzaAttiva) return;
+    const apply = () => {
+      const v = getVideo();
+      if (v && Math.abs(v.playbackRate - state.savedPlaybackRate) > 0.01) {
+        v.playbackRate = state.savedPlaybackRate;
+        ui.syncToolbar();
+      }
+    };
+    apply();
+    setTimeout(apply, 500);
+  };
+
+  const onNavigateFinish = () => {
+    state.systemActive = false;
+    state.ultimoTestoRegistrato = "";
+    synth.cancel();
+    transcriptJsonController.clearAndReset();
+    if (ui.help) ui.help.style.display = "none";
+    if (ui.isUrlDialogOpen()) ui.closeUrlDialog();
+    if (ui.isJsonDialogOpen()) ui.closeJsonDialog();
+    applyPersistedPlaybackRate();
+    ui.syncToolbar();
+    logger.sys("🔄 [NAVIGAZIONE] Pagina cambiata, sistema in sicurezza.");
+  };
+
+  const onFirstClick = () => {
+    synth.speak(new SpeechSynthesisUtterance(""));
+  };
+
+  window.__ytTtsKeyHandler = gestisciTasti;
+  window.__ytTtsKeyUpHandler = gestisciKeyUp;
+  window.__ytTtsBlurHandler = pulisciTastiIntercettati;
+  window.__ytTtsNavHandler = onNavigateFinish;
+  window.__ytTtsClickHandler = onFirstClick;
+  window.__ytTtsFsHandler = handleFullscreenChange;
+
+  window.addEventListener("keydown", gestisciTasti, true);
+  window.addEventListener("keyup", gestisciKeyUp, true);
+  window.addEventListener("blur", pulisciTastiIntercettati);
+  window.addEventListener("yt-navigate-finish", onNavigateFinish);
+  window.addEventListener("click", onFirstClick, { once: true });
+  document.addEventListener("fullscreenchange", handleFullscreenChange);
+
+  window.__ytTtsInterval = setInterval(controllaTrascrizione, 250);
+
+  // Inizializzazione immediata e ripristino eventuale stato persistito
+  if (state.persistenzaAttiva) {
+    if (state.massimizzaVideo) maximizerController.toggle(true);
+    applyPersistedPlaybackRate();
+  }
+  ui.showOSD("🟢 YT Suite v5.5 Pronta");
+  attivaTrascrizioneSeDisponibile();
+  logger.sys("🚀 [YT-SUITE v5.5] Pronta. Premi CTRL+SHIFT+Z per Persistenza, CTRL+SHIFT+U per Cambia Video, CTRL+SHIFT+Y per Trascrizione JSON o CTRL+SHIFT+? per la Guida.");
+})();
